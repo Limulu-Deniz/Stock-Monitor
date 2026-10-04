@@ -44,6 +44,11 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write   # 需要把 data/history.json 提交回仓库
+    env:
+      # 可选：配置了 VERCEL_TOKEN 才会部署到 Vercel（见 README“方式 C”）；不配就什么都不会发生
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
 
@@ -107,6 +112,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+      # 用 CLI 把生成好的页面直接推到 Vercel：数据在 Actions 里抓（已验证能连上），Vercel 不需要读你的私有仓库
+      - name: 部署到 Vercel
+        if: env.VERCEL_TOKEN != '' && github.ref_name == github.event.repository.default_branch && !inputs.demo
+        run: |
+          cp deploy/vercel.json site/vercel.json
+          url=$(npx --yes vercel@latest deploy site --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          echo "已部署到 Vercel：$url"
+          echo "### 已部署到 Vercel" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: build

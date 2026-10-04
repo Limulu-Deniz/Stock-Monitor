@@ -239,3 +239,12 @@ def test_check_sources_only_core_failure_is_an_error_exit(monkeypatch, capsys):
     _patch_sources(monkeypatch, fail=("yahoo",))
     assert cli.main(["check-sources"]) == 1                 # 核心数据源（Yahoo 日线）挂了：非零退出码
     assert capsys.readouterr().out.count("✗") == 2          # SPY 与 ^VIX 两项
+
+
+def test_vercel_config_files_are_valid_json_and_keep_the_site_unindexed():
+    import json as _json
+    deploy = _json.loads((ROOT / "deploy" / "vercel.json").read_text(encoding="utf-8"))
+    headers = {h["key"]: h["value"] for r in deploy["headers"] for h in r["headers"]}
+    assert "noindex" in headers["X-Robots-Tag"]
+    # 仓库根目录的 vercel.json 必须关掉 Vercel 自己的 Git 构建，否则它会把仓库根目录当网站部署
+    assert _json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["git"]["deploymentEnabled"] is False

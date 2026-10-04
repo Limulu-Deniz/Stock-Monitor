@@ -54,6 +54,25 @@
 解压后双击 `index.html` 就能看。单文件、不联网也能打开；学习进度保存在浏览器本地。日报摘要也显示在每次运行的摘要页里。
 也可以在自己电脑上直接运行（见下面“在自己电脑上运行”）。
 
+### 方式 C：部署到 Vercel（私有仓库 + 免费账号也能有网址）
+
+思路：数据在 GitHub Actions 里抓（已验证能连上数据源），生成好的页面由 Actions 用 Vercel CLI 直接推到 Vercel。
+**Vercel 不需要访问你的私有仓库**；每次运行（定时、手动、或你推送了 `config.toml` / `content/` / 代码）都会自动更新线上页面，一般 1~2 分钟生效。
+
+一次性设置：
+
+1. 注册 [Vercel](https://vercel.com)（Hobby 免费档即可），新建一个空项目：Framework 选 **Other**，不用连接 Git、不用填构建命令。
+2. 拿到三个值：**VERCEL_TOKEN**（vercel.com/account/tokens 新建）、**VERCEL_ORG_ID**（账号设置页的 Your ID）、**VERCEL_PROJECT_ID**（项目 Settings → General → Project ID）。
+   也可以在本机执行 `npx vercel link`，值在生成的 `.vercel/project.json` 里（`orgId`、`projectId`）。
+3. 仓库 **Settings → Secrets and variables → Actions → New repository secret**，添加上面三个同名 secret。
+4. **Actions → 每日更新 → Run workflow**。运行摘要页会写出部署地址。
+
+没配这三个 secret 时这一步完全不会执行。仓库里的 `vercel.json` 关掉了 Vercel 自己的 Git 构建，避免它把仓库根目录当网站重复部署。
+
+> ⚠️ Vercel 的网址是公开可访问的（只是不好猜，且页面带 `noindex`，不会被搜索引擎收录）。Hobby 档不提供给生产域名加密码的功能；
+> 想真正私密，需要在前面加一层登录（例如 Basic Auth 中间件）或升级 Vercel Pro。需要的话可以再加。
+> Hobby 条款不允许商业用途；以后做公开的商业版本需要 Pro 或自建。
+
 ### 几个需要知道的事
 
 - **定时任务只在默认分支上运行。** 如果默认分支名字很难看（比如 `claude/…`），可以在 Settings → Branches 里把它改名成 `main`，工作流会照常运行。
@@ -163,6 +182,15 @@ docs/                  方法说明与截图
 ```
 
 运行时只依赖 `requests` 和 `Jinja2`。
+
+## 如果以后要做公开的商业版本
+
+目前是自用设计，下面这些是商业化前要先解决的，不是现在就有的功能：
+
+- **数据授权**：现在用的是 Yahoo、CNN、Google News 等免费非官方接口，条款一般只允许个人使用，不能转售或公开分发。商业版需要换成有授权的行情与新闻数据源（`stockmonitor/providers/` 是独立的一层，替换时下游代码不用动）。
+- **多用户**：自选股、风格等偏好目前在 `config.toml`，是单用户设计；商业版要把它们移到用户账户里，页面生成也要从“每天一份静态页”改成按用户生成或在浏览器里渲染。
+- **合规与免责**：公开发布评分和信号，在不少地区可能涉及投资建议相关的监管要求，上线前需要咨询专业人士。
+- **托管**：Vercel Hobby 不允许商业用途，需 Pro 档。
 
 ## 隐私与安全
 
