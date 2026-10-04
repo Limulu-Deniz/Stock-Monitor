@@ -189,3 +189,53 @@ def test_check_links_command_exit_code_reflects_dead_links(tmp_path, monkeypatch
     assert saved["results"][urls[0]]["state"] == "dead" and saved["results"][urls[1]]["state"] == "blocked"
     monkeypatch.setattr(cli, "Http", lambda **kw: StubHttp({urls[1]: 403}))  # 被站点拒绝机器人不算失效
     assert cli.main(args) == 0
+
+
+# ---------------------------------------------------------------- 数据源体检命令
+
+def _patch_sources(monkeypatch, *, fail=()):
+    """把各数据源的抓取函数换成替身；fail 里列出的名字会抛错。"""
+    from datetime import date
+
+    from stockmonitor.models import Bar, Series
+
+    def maybe(name, value):
+        def f(*a, **k):
+            if name in fail:
+                raise FetchError("HTTP 429（已重试 0 次）") if name != "boom" else KeyError("x")
+            return value
+        return f
+
+    series = Series("SPY", [Bar(date(2026, 10, 1), 1, 2, 1, 1.5, 10), Bar(date(2026, 10, 2), 1, 2, 1, 1.6, 10)])
+    monkeypatch.setattr(cli.yahoo_mod, "fetch_series", maybe("yahoo", series))
+    monkeypatch.setattr(cli.treasury_mod, "fetch", maybe("treasury", {"DGS10": [(date(2026, 10, 2), 5.28)]}))
+    monkeypatch.setattr(cli.fred_mod, "fetch_series", maybe("fred", [(date(2026, 10, 2), 2.75)]))
+    monkeypatch.setattr(cli.news_mod, "fetch_yahoo", maybe("yahoo_news", [1, 2, 3]))
+    monkeypatch.setattr(cli.news_mod, "fetch_google", maybe("google_news", [1, 2]))
+    monkeypatch.setattr(cli.cnn_mod, "fetch", maybe("cnn", {"score": 31.2, "label": "恐惧", "components": [1] * 7}))
+    monkeypatch.setattr(cli.buzz_mod, "fetch", maybe("buzz", [{"ticker": "SPY"}]))
+
+
+def test_check_sources_all_ok(monkeypatch, capsys, tmp_path):
+    _patch_sources(monkeypatch)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    assert cli.main(["check-sources"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("✓") == 8 and "✗" not in out
+    assert "10 年期 5.28%" in out and "网页 CSV（没有 key）" in out and "CNN 恐惧与贪婪" in out and "榜首 SPY" in out
+    assert "| ✅ |" in summary.read_text(encoding="utf-8")
+
+
+def test_check_sources_only_core_failure_is_an_error_exit(monkeypatch, capsys):
+    _patch_sources(monkeypatch, fail=("treasury", "fred", "cnn"))
+    monkeypatch.setenv("FRED_API_KEY", "KEY123")
+    assert cli.main(["check-sources"]) == 0                 # 可选数据源挂了：页面会降级，所以不算失败
+    out = capsys.readouterr().out
+    assert out.count("✗") == 3 and "HTTP 429" in out
+    assert "KEY123" not in out                               # 绝不打印密钥
+
+    _patch_sources(monkeypatch, fail=("yahoo",))
+    assert cli.main(["check-sources"]) == 1                 # 核心数据源（Yahoo 日线）挂了：非零退出码
+    assert capsys.readouterr().out.count("✗") == 2          # SPY 与 ^VIX 两项

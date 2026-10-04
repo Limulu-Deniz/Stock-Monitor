@@ -21,11 +21,15 @@ def headline(title="Stock rallies on strong demand", hours=3):
 class Script:
     """记录调用并按配置制造故障的假抓取函数集合。"""
 
-    def __init__(self, bundle, *, series_fail=(), yahoo_news_empty=False, google_fail=False, cnn_fail=False, buzz_fail=False, fred_fail=False):
+    def __init__(self, bundle, *, series_fail=(), yahoo_news_empty=False, google_fail=False, cnn_fail=False, buzz_fail=False,
+                 fred_fail=False, treasury_fail=False, fred_http_error=()):
         self.bundle, self.series_fail = bundle, set(series_fail)
         self.yahoo_news_empty, self.google_fail, self.cnn_fail, self.buzz_fail, self.fred_fail = (
             yahoo_news_empty, google_fail, cnn_fail, buzz_fail, fred_fail)
+        self.treasury_fail, self.fred_http_error = treasury_fail, set(fred_http_error)
         self.series_calls: list[str] = []
+        self.fred_calls: list[str] = []
+        self.treasury_calls = 0
 
     def fetchers(self):
         def series(http, sym, rng):
@@ -34,9 +38,18 @@ class Script:
                 raise FetchError("HTTP 429（已重试 3 次）")
             return replace(self.bundle.series[sym], source="yahoo")  # 演示数据不入缓存，所以改标成真实来源
 
+        def treasury(http, today):
+            self.treasury_calls += 1
+            if self.treasury_fail:
+                raise FetchError("HTTP 503（已重试 1 次）")
+            return {sid: self.bundle.fred[sid] for sid in ("DGS10", "DGS2", "T10Y2Y")}
+
         def fred(http, sid, today):
+            self.fred_calls.append(sid)
+            if sid in self.fred_http_error:
+                raise FetchError("HTTP 404", 404)
             if self.fred_fail:
-                raise FetchError("HTTP 500")
+                raise FetchError("网络错误：ReadTimeout（已重试 1 次）")   # 没有状态码 = 网络层失败
             return self.bundle.fred.get(sid, [(today, 1.0)] * 3)
 
         def yahoo_news(http, sym):
@@ -59,7 +72,8 @@ class Script:
                 raise FetchError("HTTP 502")
             return [{"rank": 1, "ticker": "NVDA"}]
 
-        return live.Fetchers(series=series, fred=fred, yahoo_news=yahoo_news, google_news=google_news, cnn=cnn, buzz=buzz)
+        return live.Fetchers(series=series, treasury=treasury, fred=fred, yahoo_news=yahoo_news, google_news=google_news,
+                             cnn=cnn, buzz=buzz)
 
 
 @pytest.fixture
@@ -123,10 +137,38 @@ def test_news_falls_back_to_google_then_counts_total_failures(cfg, bundle, tmp_p
 
 
 def test_optional_sources_fail_softly(cfg, bundle, tmp_path, http):
-    out, _, _ = run(cfg, bundle, tmp_path, http, Script(bundle, cnn_fail=True, buzz_fail=True, fred_fail=True))
+    out, _, _ = run(cfg, bundle, tmp_path, http, Script(bundle, cnn_fail=True, buzz_fail=True, fred_fail=True, treasury_fail=True))
     assert out.cnn is None and out.buzz == [] and out.fred == {}
     text = "\n".join(out.quality)
-    assert "CNN" in text and "Reddit" in text and "FRED" in text
+    assert "CNN" in text and "Reddit" in text and "FRED" in text and "财政部" in text
+
+
+def test_treasury_supplies_rates_and_fred_only_fills_the_credit_spread(cfg, bundle, tmp_path, http):
+    out, script, _ = run(cfg, bundle, tmp_path, http)
+    assert {"DGS10", "DGS2", "T10Y2Y", "BAMLH0A0HYM2"} <= set(out.fred)
+    assert script.treasury_calls == 1
+    assert script.fred_calls == ["BAMLH0A0HYM2"]       # 财政部已有的序列不再去 FRED 取；^VIX 在，所以也不取 VIXCLS
+    assert out.quality == []
+
+
+def test_fred_network_failure_stops_further_fred_attempts(cfg, bundle, tmp_path, http):
+    """FRED 网站在 GitHub 运行器上会超时：第一次网络层失败后不再逐个重试剩下的序列，只留一条说明。"""
+    out, script, _ = run(cfg, bundle, tmp_path, http, Script(bundle, fred_fail=True, treasury_fail=True))
+    assert script.fred_calls == ["BAMLH0A0HYM2"]
+    notes = [q for q in out.quality if q.startswith("FRED")]
+    assert len(notes) == 1 and "高收益债利差缺失" in notes[0] and "HYG" in notes[0]
+
+
+def test_fred_http_error_for_one_series_does_not_stop_the_others(cfg, bundle, tmp_path, http):
+    out, script, _ = run(cfg, bundle, tmp_path, http, Script(bundle, treasury_fail=True, fred_http_error={"DGS10"}))
+    assert script.fred_calls == ["BAMLH0A0HYM2", "DGS10", "DGS2", "T10Y2Y"]
+    assert "DGS10" not in out.fred and {"DGS2", "T10Y2Y", "BAMLH0A0HYM2"} <= set(out.fred)
+    assert any("FRED DGS10" in q for q in out.quality) and any("财政部" in q for q in out.quality)
+
+
+def test_fred_vix_is_only_fetched_when_yahoo_vix_is_missing(cfg, bundle, tmp_path, http):
+    out, script, _ = run(cfg, bundle, tmp_path, http, Script(bundle, series_fail={"^VIX"}))
+    assert "VIXCLS" in script.fred_calls and "^VIX" not in out.series
 
 
 def test_news_can_be_disabled_by_config(cfg, bundle, tmp_path, http):
@@ -171,7 +213,7 @@ def test_unexpected_parser_errors_degrade_instead_of_crashing(cfg, bundle, tmp_p
             def boom(*a, **k):
                 raise KeyError("fng")
 
-            return live.Fetchers(series=series, fred=boom, yahoo_news=boom, google_news=boom, cnn=boom, buzz=boom)
+            return live.Fetchers(series=series, treasury=boom, fred=boom, yahoo_news=boom, google_news=boom, cnn=boom, buzz=boom)
 
     out, _, _ = run(cfg, bundle, tmp_path, http, Odd(bundle))
     assert "MSFT" not in out.series and "AAPL" in out.series
@@ -191,7 +233,8 @@ def test_unexpected_error_on_a_cached_symbol_uses_the_cache(cfg, bundle, tmp_pat
                 if sym == "AAPL":
                     raise AttributeError("'list' object has no attribute 'get'")
                 return f.series(http_, sym, rng)
-            return live.Fetchers(series=series, fred=f.fred, yahoo_news=f.yahoo_news, google_news=f.google_news, cnn=f.cnn, buzz=f.buzz)
+            return live.Fetchers(series=series, treasury=f.treasury, fred=f.fred, yahoo_news=f.yahoo_news,
+                                 google_news=f.google_news, cnn=f.cnn, buzz=f.buzz)
 
     out, _, _ = run(cfg, bundle, tmp_path, http, Odd(bundle))
     assert out.series["AAPL"].stale and any("AAPL" in q and "AttributeError" in q and "缓存" in q for q in out.quality)

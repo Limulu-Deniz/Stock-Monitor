@@ -106,7 +106,7 @@ def vix_block(series_map: dict[str, Series]) -> dict[str, Any]:
 
 
 def rates_block(fred: dict[str, list[tuple[date, float]]]) -> list[dict[str, Any]]:
-    """FRED 的利率与信用读数：最新值、较 5 个/21 个观测前的变化。"""
+    """利率与信用读数（财政部 / FRED，序列沿用 FRED 的代号）：最新值、较 5 个/21 个观测前的变化。"""
     spec = [("DGS10", "10 年期美债收益率", "%", 2), ("DGS2", "2 年期美债收益率", "%", 2),
             ("T10Y2Y", "10Y-2Y 利差", "%", 2), ("BAMLH0A0HYM2", "高收益债信用利差", "%", 2)]
     out: list[dict[str, Any]] = []

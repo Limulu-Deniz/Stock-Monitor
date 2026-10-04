@@ -64,14 +64,18 @@ class Http:
                 self._sleep(wait)
         self._last_hit[host] = self._clock()
 
-    def get(self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> requests.Response:
+    def get(self, url: str, *, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
+            timeout: float | None = None, retries: int | None = None) -> requests.Response:
+        """timeout / retries 可以按单次请求覆盖：可选的数据源用短超时、少重试，别让它拖慢整个任务。"""
         merged = {"User-Agent": USER_AGENT, "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9"}
         merged.update(headers or {})
+        timeout = self.timeout if timeout is None else timeout
+        retries = self.retries if retries is None else retries
         last_problem = "未知错误"
-        for attempt in range(self.retries + 1):
+        for attempt in range(retries + 1):
             self._throttle(url)
             try:
-                resp = self.session.get(url, params=params, headers=merged, timeout=self.timeout)
+                resp = self.session.get(url, params=params, headers=merged, timeout=timeout)
             except requests.RequestException as exc:
                 last_problem = f"网络错误：{type(exc).__name__}"
             else:
@@ -81,12 +85,12 @@ class Http:
                     raise FetchError(f"HTTP {resp.status_code}", resp.status_code)
                 last_problem = f"HTTP {resp.status_code}"
                 retry_after = _parse_retry_after(resp.headers.get("Retry-After"))
-                if attempt < self.retries:
+                if attempt < retries:
                     self._sleep(min(retry_after, MAX_RETRY_AFTER) if retry_after is not None else self._delay(attempt))
                     continue
-            if attempt < self.retries:
+            if attempt < retries:
                 self._sleep(self._delay(attempt))
-        raise FetchError(f"{last_problem}（已重试 {self.retries} 次）")
+        raise FetchError(f"{last_problem}（已重试 {retries} 次）")
 
     def _delay(self, attempt: int) -> float:
         return self.backoff * (2 ** attempt) * (0.75 + 0.5 * self._rng.random())

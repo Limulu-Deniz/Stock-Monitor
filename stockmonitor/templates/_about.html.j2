@@ -41,7 +41,8 @@
     <h2>数据来源与可靠性</h2>
     <table class="simple"><thead><tr><th>数据</th><th>来源</th><th>说明</th></tr></thead><tbody>
       <tr><td>日线行情（股票、ETF、指数、期货、加密）</td><td>Yahoo Finance chart 接口（非官方）</td><td>未复权收盘价（含拆股调整，不含分红调整）；接口无承诺、可能限流，失败时用缓存并在页面标注“旧数据”。</td></tr>
-      <tr><td>利率、信用利差</td><td>FRED（美联储圣路易斯分行）</td><td>通常滞后 1 个交易日；高收益债利差 FRED 只提供滚动 3 年。</td></tr>
+      <tr><td>利率</td><td>美国财政部日收益率曲线（官方 CSV）</td><td>10 年期、2 年期收益率及 10Y−2Y 利差；通常滞后 1 个交易日。</td></tr>
+      <tr><td>高收益债信用利差</td><td>FRED（美联储圣路易斯分行）</td><td>FRED 网站在 GitHub 的服务器上经常连不上，需要在仓库里配置免费的 <code>FRED_API_KEY</code> 才能稳定获取；取不到时，“垃圾债需求”分项改用 HYG 对 IEF 的表现估算。FRED 只提供滚动 3 年。</td></tr>
       <tr><td>新闻标题</td><td>Yahoo Finance RSS → Google News RSS</td><td>只取标题、来源、时间、链接；情绪为词典法打分，不懂语境。</td></tr>
       <tr><td>CNN 官方恐惧贪婪</td><td>CNN（非官方接口）</td><td>仅作对照，失败自动忽略；版权属 CNN。</td></tr>
       <tr><td>Reddit 讨论热度</td><td>ApeWisdom</td><td>只是关注度，不代表看多看空。</td></tr>

@@ -69,7 +69,13 @@ jobs:
         env:
           DEMO: ${{ inputs.demo && '--demo' || '' }}
           VERBOSE: ${{ inputs.verbose && '-v' || '' }}
+          # 可选：FRED 官方 API 的免费 key（仓库 Settings → Secrets → Actions，名字叫 FRED_API_KEY）。
+          # 不设也能跑，只是高收益债利差取不到（FRED 网站在 GitHub 的服务器上经常连不上）
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python -m stockmonitor $VERBOSE build --write-history --out site $DEMO
+
+      - name: 日报摘要（同样的内容也在本次运行的摘要页里）
+        run: cat site/digest.md
 
       - name: 保存每日快照
         if: github.ref_name == github.event.repository.default_branch && !inputs.demo
@@ -107,3 +113,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: 发布失败时的提示
+        if: failure()
+        run: |
+          echo "::error::发布失败。如果上一步报 404，说明这个仓库还没开启 GitHub Pages：到 Settings → Pages → Build and deployment → Source，选择 GitHub Actions，然后重新运行这个工作流。"

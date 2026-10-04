@@ -36,7 +36,8 @@
 ## 三步上线
 
 1. **开启 GitHub Pages**：仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
-2. **手动跑一次**：**Actions → 每日更新 → Run workflow**。大约几分钟后，运行页面里的 `deploy` 任务会给出站点网址。
+2. **手动跑一次**：**Actions → 每日更新 → Run workflow**。大约 1~2 分钟后，运行页面里的 `deploy` 任务会给出站点网址。
+   （如果 `deploy` 报 404，说明第 1 步还没做；做完后重新运行一次即可。）
 3. **打开网址**：`https://<你的用户名>.github.io/<仓库名>/`。之后每个交易日自动更新，不用再管。
 
 **几个需要知道的事**
@@ -47,6 +48,7 @@
 - **公开仓库 60 天没有任何活动时，GitHub 会自动停用定时任务。** 每日快照的提交通常能让它保持活跃，但这一点没有保证；如果哪天发现停了，到 Actions 页面点一下 Enable 就行。
 - 每个交易日跑两次：**22:23 UTC**（美股收盘后 1~2.5 小时，复盘用）和 **12:47 UTC**（盘前简报：昨日收盘 + 期货 + 新闻 + 日历）。想改时间，编辑 `.github/workflows/daily.yml` 里的 `cron`（UTC 时间；刻意避开整点，整点最容易被延迟）。美国夏令时与冬令时相差一小时，这两个时间在两种情况下都在收盘之后 / 开盘之前。
 - 失败了会怎样：基准（SPY）或自选股**全部**没抓到时，这次任务会变红并给你发邮件，线上页面保持上一次的内容；单个代码没抓到只会降级（用缓存并标“旧数据”，或跳过并在页面顶部写明）。
+  页面上某块数据是空的？到 **Actions → 数据源体检 → Run workflow**，会逐个试各数据源并告诉你哪个连不上。
 
 ## 改成你自己的
 
@@ -67,6 +69,10 @@ price_colors = "us"          # us 绿涨红跌 / cn 红涨绿跌 / cb 蓝红
 
 `symbol` 必填；`name`、`group`、`style`、`query`（新闻搜索词，代码容易重名时用）可选；最多 80 只，越多越慢也越容易被数据源限流。
 指数、板块、宏观品种有内置默认值，需要时可以用 `[market]` 覆盖。写错了会得到明确的中文报错，指出是哪一行。
+
+**可选：高收益债信用利差** —— 去 [FRED](https://fred.stlouisfed.org/docs/api/api_key.html) 免费申请一个 API key，
+加到仓库的 **Settings → Secrets and variables → Actions → New repository secret**，名字叫 `FRED_API_KEY`。
+不加也完全能用，只是总览里少一行“高收益债信用利差”，情绪指数的“垃圾债需求”分项改用 HYG 对 IEF 的表现估算。
 
 **学习内容** —— 编辑 [`content/`](content) 下的 TOML：
 
@@ -91,6 +97,7 @@ open site/index.html            # Windows 用 start，Linux 用 xdg-open
 # 抓真实数据（需要能访问 Yahoo Finance / FRED 等；偶尔会被限流，重试一下即可）
 python -m stockmonitor build --out site
 
+python -m stockmonitor check-sources      # 试一下各数据源能不能连上（页面上某块数据是空的时用）
 python -m stockmonitor check-links        # 检查学习资源的链接
 pip install -r requirements-dev.txt && python -m pytest    # 跑测试
 ```
@@ -102,7 +109,8 @@ pip install -r requirements-dev.txt && python -m pytest    # 跑测试
 | 数据 | 来源 | 说明 |
 | --- | --- | --- |
 | 日线行情 | Yahoo Finance chart 接口（非官方） | 没有 SLA，可能限流或改格式；失败时退回缓存并标注“旧数据”。未复权收盘价（含拆股调整，不含分红调整） |
-| 利率、信用利差 | FRED（美联储圣路易斯分行） | 通常滞后 1 个交易日 |
+| 利率（10 年期、2 年期、10Y−2Y 利差） | 美国财政部日收益率曲线（官方 CSV，免密钥） | 通常滞后 1 个交易日 |
+| 高收益债信用利差 | FRED（美联储圣路易斯分行） | FRED 网站在 GitHub 的服务器上经常连不上，需要免费的 API key 才能稳定获取（见上面“可选：高收益债信用利差”）；没有时“垃圾债需求”分项改用 HYG 对 IEF 的表现估算 |
 | 新闻标题 | Yahoo Finance RSS，失败时回退 Google News RSS | 只取标题、来源、时间、链接；情绪用词典法打分，不懂语境 |
 | CNN 恐惧与贪婪 | CNN（非官方接口） | 仅作对照，失败自动忽略 |
 | Reddit 讨论热度 | ApeWisdom | 只代表关注度，不代表看多看空 |
@@ -127,7 +135,7 @@ pip install -r requirements-dev.txt && python -m pytest    # 跑测试
 config.toml            你的自选股与偏好
 content/               学习内容（板块、资源、概念速查）
 stockmonitor/
-  providers/           数据源：yahoo / fred / news / cnn / buzz / cache / http / demo
+  providers/           数据源：yahoo / treasury / fred / news / cnn / buzz / cache / http / demo
   indicators.py        指标（纯 Python）
   signals.py           单只股票的三视角评分、事件、趋势模板
   sentiment.py         恐惧与贪婪指数
@@ -136,7 +144,7 @@ stockmonitor/
   report.py            把一切汇总成 report.json
   render.py, templates/, assets/   静态站点生成（Jinja2 + 内联 CSS/JS）
 tests/                 pytest 测试（不联网）
-.github/workflows/     daily.yml 每日更新 · links.yml 每周链接体检 · ci.yml 测试
+.github/workflows/     daily.yml 每日更新 · links.yml 每周链接体检 · sources.yml 数据源体检 · ci.yml 测试
 data/                  自动生成的每日快照与链接体检结果
 docs/                  方法说明与截图
 ```

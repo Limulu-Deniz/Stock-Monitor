@@ -22,6 +22,7 @@ from . import buzz as buzz_mod
 from . import cnn as cnn_mod
 from . import fred as fred_mod
 from . import news as news_mod
+from . import treasury as treasury_mod
 from . import yahoo as yahoo_mod
 from .cache import PriceCache
 from .http import FetchError, Http
@@ -45,6 +46,7 @@ class Fetchers:
     """可替换的抓取函数，测试里注入假实现。"""
 
     series: Callable[[Http, str, str], Series] = yahoo_mod.fetch_series
+    treasury: Callable[[Http, date], dict[str, list[tuple[date, float]]]] = treasury_mod.fetch
     fred: Callable[[Http, str, date], list[tuple[date, float]]] = fred_mod.fetch_series
     yahoo_news: Callable[[Http, str], list[Headline]] = news_mod.fetch_yahoo
     google_news: Callable[[Http, str], list[Headline]] = news_mod.fetch_google
@@ -115,14 +117,32 @@ def fetch_all(
     if not any(i.symbol in bundle.series for i in cfg.watchlist):
         raise FetchError("自选股一只都没有拿到数据（也没有缓存），无法生成页面。\n" + "\n".join(notes.lines[:5]))
 
-    # ---- FRED
+    # ---- 利率与信用
+    # 财政部（官方、免密钥，GitHub 运行器上连得上）提供 10Y / 2Y / 利差；FRED 只补财政部没有的序列（高收益债利差），
+    # 以及财政部失败时兜底。FRED 网站在运行器上会超时，所以第一次因“连不上”失败后就不再逐个重试剩下的序列。
+    if clock() <= deadline:
+        try:
+            bundle.fred.update(f.treasury(http, today))
+            dgs10 = bundle.fred["DGS10"]
+            log.info("财政部收益率曲线：%d 个交易日（最新 %s，10 年期 %.2f%%）", len(dgs10), dgs10[-1][0], dgs10[-1][1])
+        except SOURCE_ERRORS as exc:
+            notes.add(f"美国财政部收益率曲线：{_why(exc)}")
+    fred_down = False
     for sid in fred_mod.SERIES:
-        if clock() > deadline:
-            break
+        if sid in bundle.fred or fred_down or clock() > deadline:
+            continue
+        if sid == "VIXCLS" and "^VIX" in bundle.series:
+            continue  # FRED 的 VIX 只是 Yahoo 缺失时的备用
         try:
             bundle.fred[sid] = f.fred(http, sid, today)
+            log.info("FRED %s：%d 个观测（最新 %s）", sid, len(bundle.fred[sid]), bundle.fred[sid][-1][0])
         except SOURCE_ERRORS as exc:
-            notes.add(f"FRED {sid}：{_why(exc)}")
+            if getattr(exc, "status", None) is None:   # 没有 HTTP 状态码 = 网络层失败（超时、连接被断）
+                fred_down = True
+                notes.add(f"FRED：{_why(exc)}，其余 FRED 序列不再尝试"
+                          + ("；高收益债利差缺失，垃圾债分项改用 HYG / IEF 估算" if sid == "BAMLH0A0HYM2" else ""))
+            else:
+                notes.add(f"FRED {sid}：{_why(exc)}")
 
     # ---- 新闻
     if cfg.news and clock() <= deadline:
@@ -150,16 +170,20 @@ def fetch_all(
             except SOURCE_ERRORS as exc:
                 notes.add(f"大盘新闻“{q}”：{_why(exc)}")
         bundle.market_news = news_mod.select(market, now, limit=12)
+        log.info("新闻：%d/%d 只自选股有标题（共 %d 条），大盘标题 %d 条", sum(1 for v in bundle.news.values() if v),
+                 len(bundle.news), sum(len(v) for v in bundle.news.values()), len(bundle.market_news))
 
     # ---- CNN 官方指数 / Reddit 热度
     if cfg.cnn_fear_greed and clock() <= deadline:
         try:
             bundle.cnn = f.cnn(http, today)
+            log.info("CNN 恐惧与贪婪：%.0f（%s）", bundle.cnn["score"], bundle.cnn["label"])
         except SOURCE_ERRORS as exc:
             notes.add(f"CNN 恐惧贪婪指数：{_why(exc)}（不影响自算指数）")
     if cfg.reddit_buzz and clock() <= deadline:
         try:
             bundle.buzz = f.buzz(http)
+            log.info("Reddit 热度榜：%d 个代码", len(bundle.buzz))
         except SOURCE_ERRORS as exc:
             notes.add(f"Reddit 热度榜：{_why(exc)}")
 
