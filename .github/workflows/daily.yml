@@ -117,8 +117,11 @@ jobs:
       - name: 部署到 Vercel
         if: env.VERCEL_TOKEN != '' && github.ref_name == github.event.repository.default_branch && !inputs.demo
         run: |
-          cp deploy/vercel.json site/vercel.json
-          url=$(npx --yes vercel@latest deploy site --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          # 在仓库之外的临时目录里部署：这样 Vercel CLI 读不到 git 信息（提交作者不是你的账号会被它拦下并一直等待）
+          dir="$RUNNER_TEMP/vercel-site"
+          rm -rf "$dir" && mkdir -p "$dir" && cp -r site/. "$dir"/ && cp deploy/vercel.json "$dir"/vercel.json
+          cd "$dir"
+          url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "已部署到 Vercel：$url"
           echo "### 已部署到 Vercel" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
