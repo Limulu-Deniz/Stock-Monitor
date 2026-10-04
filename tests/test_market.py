@@ -3,11 +3,9 @@ from __future__ import annotations
 import json
 from datetime import date
 
-import pytest
 
 from stockmonitor import market as mk
 from stockmonitor import sentiment as st
-from stockmonitor.config import Instrument
 from stockmonitor.models import Bar, Series
 
 from .helpers import make_bars, series_of, trend_bars

@@ -6,7 +6,6 @@ import logging
 import os
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
 from . import __version__, history as hist_mod, learning, links, render
 from . import report as report_mod

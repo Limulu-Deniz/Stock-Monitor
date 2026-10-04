@@ -7,8 +7,8 @@ from typing import Any
 from . import __version__, history as hist_mod, learning, lexicon, marketcal, sentiment
 from . import market as market_mod
 from . import signals as sg
-from .config import Config, Instrument
-from .models import DataBundle, Headline, Series
+from .config import Config
+from .models import DataBundle, Headline
 
 PHASE_NOTE = {
     "pre": "盘前简报：数据为上一交易日收盘，今天的开盘缺口和盘前消息请对照行情软件。",
