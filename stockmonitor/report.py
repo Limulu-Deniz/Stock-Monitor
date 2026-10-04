@@ -212,6 +212,7 @@ def build_report(
     report["learning"] = {
         "paths": learning.track_paths(catalog),
         "recommend": learning.recommend(catalog, weights, cfg.styles, limit=6),
+        "recommend_lessons": learning.recommend_lessons(catalog, weights, cfg.styles, limit=3),
         "daily": daily,
         "concepts": [learning.concept_dict(c) for c in catalog.concepts],
         "tags": [{"id": k, "name": v} for k, v in learning.TAGS.items()],

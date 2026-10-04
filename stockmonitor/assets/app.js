@@ -499,6 +499,59 @@
       }
     });
   });
+  /* ---------- 站内课程阅读器：测验 / 视频 / 完成标记 ---------- */
+  var dlgL = $('#dlg-lesson');
+  function openLesson(id) {
+    var tpl = $('#les-' + id); if (!tpl || !dlgL) return;
+    var body = $('.dlg-body', dlgL); body.textContent = '';
+    body.appendChild(tpl.content.cloneNode(true));
+    var key = 'lesson:' + id, root = $('.reader', body);
+    var done = $('.lesson-done', root);
+    function paintDone() { var on = !!prog[key]; done.setAttribute('aria-pressed', String(on)); done.textContent = on ? '✓ 已学完（再点一次取消）' : '标记为已学完'; }
+    done.addEventListener('click', function () {
+      if (prog[key]) delete prog[key]; else prog[key] = new Date().toISOString().slice(0, 10);
+      saveProg(); refreshProgress(); paintDone();
+    });
+    paintDone();
+    // 测验：点选项即时判分；全部答完给出得分，全对时提示可以标记完成
+    var qs = $$('.q', root), answered = 0, right = 0;
+    qs.forEach(function (q) {
+      var ans = +q.dataset.answer;
+      $$('.opt', q).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (q.dataset.done) return; q.dataset.done = '1'; answered++;
+          var ok = +b.dataset.i === ans; if (ok) right++;
+          $$('.opt', q).forEach(function (o) {
+            o.disabled = true;
+            if (+o.dataset.i === ans) { o.classList.add('ok'); o.insertBefore(doc.createTextNode('✓ '), o.firstChild); }
+            else if (o === b) { o.classList.add('no'); o.insertBefore(doc.createTextNode('✗ '), o.firstChild); }
+          });
+          $('.expl', q).hidden = false;
+          var sc = $('.score', root);
+          if (answered === qs.length) sc.textContent = '得分 ' + right + ' / ' + qs.length + (right === qs.length ? '，全对！可以标记为已学完。' : '，看看上面的解析，再回头读一遍相关段落。');
+        });
+      });
+    });
+    // 视频：点击才加载（不点就不向 YouTube 发任何请求）；保留“在 YouTube 打开”作为兜底
+    $$('.vid', root).forEach(function (v) {
+      $('.vid-play', v).addEventListener('click', function () {
+        var f = doc.createElement('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.dataset.yt) + '?rel=0';
+        f.title = '视频'; f.allow = 'accelerometer; encrypted-media; picture-in-picture; fullscreen';
+        f.referrerPolicy = 'strict-origin-when-cross-origin'; f.loading = 'lazy';
+        var box = doc.createElement('div'); box.className = 'vid-frame'; box.appendChild(f);
+        $('.vid-play', v).replaceWith(box);
+      });
+    });
+    body.scrollTop = 0;
+    showDialog(dlgL);
+  }
+  doc.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-lesson]'); if (t) { e.preventDefault(); openLesson(t.dataset.lesson); }
+  });
+  // 关掉课程弹窗时停掉视频
+  if (dlgL) dlgL.addEventListener('close', function () { $('.dlg-body', dlgL).textContent = ''; });
+
   var kindSel = '';
   function applyLearnFilter() {
     var q = (($('#learn-q') || {}).value || '').trim().toLowerCase(), free = $('#learn-free') && $('#learn-free').checked;

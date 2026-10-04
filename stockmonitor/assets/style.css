@@ -344,3 +344,44 @@ ul.plain { list-style:none; margin:0; padding:0; display:grid; gap:6px; font-siz
 .sgl .what { list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:13.5px; }
 .sgl .what li { display:grid; grid-template-columns:44px 1fr auto; gap:8px; align-items:center; }
 @media (max-width:760px) { .sgl > li { grid-template-columns:1fr; } .sgl .what li { grid-template-columns:44px 1fr; } .sgl .what li .evs { grid-column:2; } }
+
+/* ============ 站内课程 ============ */
+.linkbtn { background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--blue-text); text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.linkbtn:hover { text-decoration-thickness:2px; }
+.chip.kind-les { background:var(--ink); color:var(--surface); border-color:var(--ink); font-weight:600; }
+button.chip.kind-les { cursor:pointer; }
+.reclessons { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; margin:2px 0 4px; }
+.reader { max-width:720px; margin:0 auto; line-height:1.75; font-size:15px; }
+.reader h2 { font-size:22px; margin:4px 0 10px; line-height:1.3; }
+.reader h3 { font-size:16.5px; margin:20px 0 6px; }
+.reader .rmeta { font-size:12.5px; }
+.reader .goals { background:var(--surface-2); border-radius:10px; padding:10px 14px; font-size:14px; }
+.reader .goals ul { margin:4px 0 0; padding-left:20px; }
+.reader .rbody ul, .reader .rbody ol { padding-left:22px; margin:6px 0 10px; }
+.reader .rbody li { margin:3px 0; }
+.reader code { background:var(--surface-2); padding:1px 6px; border-radius:4px; font-size:13px; }
+.reader pre { background:var(--surface-2); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:13px; line-height:1.6; }
+.reader pre code { background:none; padding:0; }
+.reader blockquote.callout, .reader .callout.practice { border-left:3px solid var(--s1); background:var(--surface-2); border-radius:6px; padding:8px 12px; margin:12px 0; font-size:14px; }
+.reader .callout.practice { border-left-color:var(--s3); }
+.vid { margin:16px 0; }
+.vid-play { width:100%; text-align:left; border:1px solid var(--border); background:var(--surface-2); border-radius:12px; padding:18px 16px; font:inherit; font-weight:650; cursor:pointer; color:var(--ink); }
+.vid-play small { display:block; font-weight:400; color:var(--ink-2); margin-top:4px; }
+.vid-frame { position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; }
+.vid-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.vid-ext { display:inline-block; margin-top:6px; font-size:13px; }
+.quiz { margin:22px 0 8px; }
+.quiz .q { border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin:10px 0; min-width:0; }
+.quiz legend { font-weight:650; padding:0 6px; }
+.quiz .opt { display:block; width:100%; text-align:left; margin:6px 0; padding:8px 12px; font:inherit; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; cursor:pointer; }
+.quiz .opt:hover:not(:disabled) { border-color:var(--ink-2); }
+.quiz .opt:disabled { cursor:default; }
+.quiz .opt.ok { border-color:var(--good); color:var(--good-text); font-weight:650; }
+.quiz .opt.no { border-color:var(--crit); color:var(--crit-text); }
+.quiz .expl { font-size:13.5px; color:var(--ink-2); margin:6px 0 2px; }
+.quiz .score { font-weight:650; }
+.reader .refs ul { padding-left:20px; }
+.reader .rfoot { margin-top:18px; }
+.rdone { margin:14px 0 4px; }
+.rdone .btn[aria-pressed="true"] { background:var(--ink); color:var(--surface); }
+@media (max-width:560px) { .reader { font-size:14.5px; } .reader h2 { font-size:19px; } }

@@ -82,7 +82,7 @@ def test_track_paths_are_staged_in_order(cat):
     for p in paths:
         levels = [s["level"] for s in p["stages"]]
         assert levels == sorted(levels, key=lr.LEVELS.index)
-        assert p["count"] == sum(len(s["items"]) for s in p["stages"])
+        assert p["count"] == sum(len(s["items"]) + len(s["lessons"]) for s in p["stages"])
     json.dumps(paths, allow_nan=False)
 
 
@@ -167,3 +167,68 @@ def test_recommend_penalties_for_books_and_paid_resources(tmp_path):
     scores = {r["id"]: r["score"] for r in rec}
     assert scores["free-course"] - scores["free-book"] == pytest.approx(1.0, abs=0.11)
     assert scores["free-course"] - scores["paid-course"] == pytest.approx(0.9, abs=0.11)
+
+
+# ---------------------------------------------------------------- 站内课程
+
+LESSON = (
+    '[[lesson]]\nid="l1"\ntrack="t"\nlevel="入门"\ntitle="T"\nminutes=5\nsummary="s"\nobjectives=["o"]\ntags=["rsi"]\n'
+    'refs=["r"]\nbody="""\n## 小标题\n正文\n"""\n'
+    '[[lesson.quiz]]\nq="q?"\noptions=["a","b"]\nanswer=1\nexplain="e"\n'
+)
+
+
+def lesson_catalog(tmp_path, lesson=LESSON):
+    write_content(tmp_path, TRACK, RES, CON)
+    (tmp_path / "lessons.toml").write_text(lesson, encoding="utf-8")
+    return lr.load_catalog(tmp_path)
+
+
+def test_lessons_file_is_optional_and_a_valid_lesson_loads(tmp_path):
+    assert lr.load_catalog(write_content(tmp_path, TRACK, RES, CON)).lessons == []
+    cat = lesson_catalog(tmp_path)
+    d = lr.lesson_dict(cat.lessons[0], cat)
+    assert d["body_html"].startswith("<h3>小标题</h3>") and d["quiz"][0]["answer"] == 1 and d["refs"][0]["id"] == "r"
+    assert lr.track_paths(cat)[0]["lesson_count"] == 1 and lr.track_paths(cat)[0]["count"] == 2
+
+
+@pytest.mark.parametrize("patch,message", [
+    (("answer=1", "answer=2"), "answer"),
+    (("answer=1", "answer=-1"), "answer"),
+    (('refs=["r"]', 'refs=["nope"]'), "refs"),
+    (('track="t"', 'track="zz"'), "不存在的板块"),
+    (('tags=["rsi"]', 'tags=["bogus"]'), "未登记的标签"),
+    (('level="入门"', 'level="x"'), "level"),
+    (("minutes=5", "minutes=0"), "minutes"),
+    (('explain="e"', 'explain=""'), "explain"),
+])
+def test_invalid_lessons_are_rejected(tmp_path, patch, message):
+    with pytest.raises(lr.CatalogError, match=message):
+        lesson_catalog(tmp_path, LESSON.replace(*patch))
+
+
+def test_youtube_ids_are_validated(tmp_path):
+    ok = LESSON + '[[lesson.video]]\nyoutube="PHe0bXAIuk0"\ntitle="v"\n'
+    assert lesson_catalog(tmp_path, ok).lessons[0].videos[0].youtube == "PHe0bXAIuk0"
+    for bad in ("short", "has space!!", "https://youtu.be/x"):
+        with pytest.raises(lr.CatalogError, match="youtube"):
+            lesson_catalog(tmp_path, LESSON + f'[[lesson.video]]\nyoutube="{bad}"\ntitle="v"\n')
+
+
+def test_shipped_lessons_are_complete_and_consistent(cat):
+    assert len(cat.lessons) >= 20
+    assert {x.track for x in cat.lessons} == {t.id for t in cat.tracks}          # 每个板块都有站内课程
+    for x in cat.lessons:
+        assert 5 <= x.minutes <= 20 and len(x.objectives) >= 2 and len(x.body) > 400, x.id
+        assert len(x.quiz) >= 3 and all(len(q.options) >= 2 for q in x.quiz), x.id
+        assert x.refs, f"{x.id} 应当指向至少一个对应的外部课程或资料"
+        assert x.practice, f"{x.id} 应当告诉读者怎么在本站里练习"
+    # 答案位置别全挤在同一个选项上，否则不用读题也能蒙对
+    positions = [q.answer for x in cat.lessons for q in x.quiz]
+    assert len(set(positions)) >= 2 and max(positions.count(i) for i in set(positions)) < 0.8 * len(positions)
+
+
+def test_recommend_lessons_follows_tags_and_styles(cat):
+    rec = lr.recommend_lessons(cat, {"breakout": 3.0, "volume": 2.0}, ("swing",), limit=3)
+    assert rec and all({"breakout", "volume"} & {m["id"] for m in r["matched"]} for r in rec)
+    assert lr.recommend_lessons(cat, {}, ("swing",)) == []

@@ -3,18 +3,22 @@
 content/tracks.toml    学习板块（日内 / 短线 / 长线 / 期权 / 风控 / 情绪 / 量化 / 宏观 / 基础）
 content/courses.toml   资源目录（名校公开课、权威机构资料、频道、书）
 content/glossary.toml  概念词典（页面上每个指标旁的 ⓘ）
+content/lessons.toml   站内课程（本站原创讲解 + 小测验，可直接在页面里学；可选文件）
 
 标签（TAGS）是三方共用的“词汇表”：行情信号、资源、概念都用它挂钩，
 所以今天出现“放量突破”，就能推荐到讲“突破”和“成交量”的内容。
 """
 from __future__ import annotations
 
+import re
 import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
+
+from . import lessonmd
 
 TAGS: dict[str, str] = {
     "moving-average": "均线", "trend": "趋势", "rsi": "RSI", "macd": "MACD", "bollinger": "布林带",
@@ -28,6 +32,7 @@ TAGS: dict[str, str] = {
     "technical-analysis": "技术分析", "day-trading": "日内交易", "swing-trading": "波段交易",
 }
 KINDS = {"course": "课程", "video": "视频", "article": "文章", "tool": "工具", "book": "书"}
+YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 LEVELS = ("入门", "进阶", "高级")
 COSTS = ("免费", "免费旁听", "部分付费", "需购买")
 STYLE_TRACK = {"day": "day", "swing": "swing", "long": "long"}
@@ -83,11 +88,47 @@ class Concept:
     link: str = ""
 
 
+@dataclass(frozen=True)
+class Question:
+    q: str
+    options: tuple[str, ...]
+    answer: int
+    explain: str
+
+
+@dataclass(frozen=True)
+class Video:
+    youtube: str
+    title: str
+    channel: str
+
+
+@dataclass(frozen=True)
+class Lesson:
+    """站内课程：正文是本站原创讲解（参考名校课程的主题大纲，不是课程原文），配小测验和延伸资源。"""
+
+    id: str
+    track: str
+    level: str
+    title: str
+    minutes: int
+    summary: str
+    objectives: tuple[str, ...]
+    body: str
+    tags: tuple[str, ...]
+    quiz: tuple[Question, ...]
+    refs: tuple[str, ...]
+    videos: tuple[Video, ...] = ()
+    practice: str = ""
+    order: int = 0
+
+
 @dataclass
 class Catalog:
     tracks: list[Track] = field(default_factory=list)
     resources: list[Resource] = field(default_factory=list)
     concepts: list[Concept] = field(default_factory=list)
+    lessons: list[Lesson] = field(default_factory=list)
 
     def track(self, track_id: str) -> Track:
         return next(t for t in self.tracks if t.id == track_id)
@@ -97,6 +138,9 @@ class Catalog:
 
     def concept(self, cid: str) -> Concept | None:
         return next((c for c in self.concepts if c.id == cid), None)
+
+    def lesson(self, lid: str) -> Lesson | None:
+        return next((x for x in self.lessons if x.id == lid), None)
 
 
 def _req(d: dict[str, Any], key: str, where: str) -> Any:
@@ -120,7 +164,9 @@ def _check_tags(tags: list[str], where: str) -> tuple[str, ...]:
 def load_catalog(content_dir: str | Path = "content") -> Catalog:
     base = Path(content_dir)
 
-    def read(name: str) -> dict[str, Any]:
+    def read(name: str, optional: bool = False) -> dict[str, Any]:
+        if optional and not (base / name).exists():
+            return {}
         try:
             return tomllib.loads((base / name).read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
@@ -181,6 +227,46 @@ def load_catalog(content_dir: str | Path = "content") -> Catalog:
             id=cid, term=_req(raw, "term", where), en=raw.get("en", ""), summary=_req(raw, "summary", where),
             read=_req(raw, "read", where), pitfall=_req(raw, "pitfall", where),
             tags=_check_tags(list(_req(raw, "tags", where)), where), formula=raw.get("formula", ""), link=link))
+
+    resource_ids = {r.id for r in cat.resources}
+    seen = set()
+    for i, raw in enumerate(read("lessons.toml", optional=True).get("lesson", [])):
+        lid = _req(raw, "id", "lessons.toml")
+        where = f"lessons.toml · {lid}"
+        if lid in seen:
+            raise CatalogError(f"{where} id 重复")
+        seen.add(lid)
+        track, level = _req(raw, "track", where), _req(raw, "level", where)
+        if track not in track_ids:
+            raise CatalogError(f"{where} 挂靠了不存在的板块 {track!r}")
+        if level not in LEVELS:
+            raise CatalogError(f"{where} 的 level={level!r} 不合法，可选 {list(LEVELS)}")
+        refs = tuple(raw.get("refs", []))
+        bad = [r for r in refs if r not in resource_ids]
+        if bad:
+            raise CatalogError(f"{where} 的 refs 引用了 courses.toml 里不存在的资源 {bad}")
+        quiz = []
+        for j, qr in enumerate(raw.get("quiz", []), 1):
+            qwhere = f"{where} 第 {j} 道测验题"
+            options = tuple(_req(qr, "options", qwhere))
+            answer = qr.get("answer")
+            if len(options) < 2 or not isinstance(answer, int) or isinstance(answer, bool) or not 0 <= answer < len(options):
+                raise CatalogError(f"{qwhere} 的 answer 必须是 0 到 {len(options) - 1} 之间的整数（选项从 0 开始数）")
+            quiz.append(Question(q=_req(qr, "q", qwhere), options=options, answer=answer, explain=_req(qr, "explain", qwhere)))
+        videos = []
+        for vr in raw.get("video", []):
+            yt = _req(vr, "youtube", where)
+            if not YOUTUBE_ID.match(str(yt)):
+                raise CatalogError(f"{where} 的 youtube={yt!r} 不是 11 位的 YouTube 视频 id")
+            videos.append(Video(youtube=yt, title=_req(vr, "title", where), channel=vr.get("channel", "")))
+        minutes = _req(raw, "minutes", where)
+        if not isinstance(minutes, int) or isinstance(minutes, bool) or minutes <= 0:
+            raise CatalogError(f"{where} 的 minutes 必须是正整数")
+        cat.lessons.append(Lesson(
+            id=lid, track=track, level=level, title=_req(raw, "title", where), minutes=minutes,
+            summary=_req(raw, "summary", where), objectives=tuple(_req(raw, "objectives", where)),
+            body=_req(raw, "body", where), tags=_check_tags(list(_req(raw, "tags", where)), where),
+            quiz=tuple(quiz), refs=refs, videos=tuple(videos), practice=raw.get("practice", ""), order=i))
     return cat
 
 
@@ -194,30 +280,59 @@ def resource_dict(r: Resource) -> dict[str, Any]:
     }
 
 
+def lesson_dict(x: Lesson, cat: Catalog) -> dict[str, Any]:
+    return {
+        "id": x.id, "track": x.track, "level": x.level, "title": x.title, "minutes": x.minutes, "summary": x.summary,
+        "objectives": list(x.objectives), "body_html": lessonmd.render(x.body), "practice": x.practice,
+        "tags": [{"id": t, "name": TAGS[t]} for t in x.tags],
+        "quiz": [{"q": q.q, "options": list(q.options), "answer": q.answer, "explain": q.explain} for q in x.quiz],
+        "refs": [resource_dict(r) for r in (cat.resource(i) for i in x.refs) if r is not None],
+        "videos": [{"youtube": v.youtube, "title": v.title, "channel": v.channel} for v in x.videos],
+    }
+
+
 def concept_dict(c: Concept) -> dict[str, Any]:
     return {"id": c.id, "term": c.term, "en": c.en, "summary": c.summary, "formula": c.formula, "read": c.read,
             "pitfall": c.pitfall, "link": c.link, "tags": [{"id": t, "name": TAGS[t]} for t in c.tags]}
 
 
 def track_paths(cat: Catalog) -> list[dict[str, Any]]:
-    """每个板块的学习路径：按 入门 → 进阶 → 高级 分阶段，阶段内保持目录里的顺序。"""
+    """每个板块的学习路径：按 入门 → 进阶 → 高级 分阶段；每阶段先放站内课程，再放外部资源。"""
     out = []
     for t in cat.tracks:
         items = [r for r in cat.resources if t.id in r.tracks]
+        lessons = [x for x in cat.lessons if x.track == t.id]
         stages = []
         for level in LEVELS:
             # 阶段内：免费的线上资源在前，需要购买的书放后面；同类保持目录里的顺序
             ranked = sorted((r for r in items if r.level == level),
                             key=lambda r: (r.kind == "book", r.cost not in ("免费", "免费旁听"), r.order))
             group = [resource_dict(r) for r in ranked]
-            if group:
-                stages.append({"level": level, "items": group})
+            own = [lesson_dict(x, cat) for x in sorted((x for x in lessons if x.level == level), key=lambda x: x.order)]
+            if group or own:
+                stages.append({"level": level, "items": group, "lessons": own})
         out.append({
             "id": t.id, "name": t.name, "icon": t.icon, "tagline": t.tagline, "horizon": t.horizon,
             "difficulty": t.difficulty, "blurb": t.blurb, "learn": list(t.learn), "reality": t.reality, "rules": t.rules,
-            "stages": stages, "count": len(items),
+            "stages": stages, "count": len(items) + len(lessons), "lesson_count": len(lessons),
         })
     return out
+
+
+def recommend_lessons(cat: Catalog, weights: dict[str, float], styles: tuple[str, ...], *, limit: int = 3) -> list[dict[str, Any]]:
+    """按当天信号的标签推荐站内课程（只返回摘要，正文在学习中心里）。"""
+    style_tracks = {STYLE_TRACK[s] for s in styles if s in STYLE_TRACK}
+    scored = []
+    for x in cat.lessons:
+        hits = [t for t in x.tags if weights.get(t, 0) > 0]
+        match = sum(weights[t] for t in hits)
+        if match <= 0:
+            continue
+        score = match + (1.0 if x.track in style_tracks else 0.0) + (0.4 if x.level == "入门" else 0.0)
+        scored.append((score, -x.order, x, hits))
+    scored.sort(key=lambda r: (r[0], r[1]), reverse=True)
+    return [{"id": x.id, "title": x.title, "minutes": x.minutes, "level": x.level, "summary": x.summary, "track": x.track,
+             "matched": [{"id": t, "name": TAGS[t]} for t in hits]} for _, _, x, hits in scored[:limit]]
 
 
 # ---------------------------------------------------------------- 推荐

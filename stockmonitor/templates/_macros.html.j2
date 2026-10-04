@@ -85,6 +85,57 @@
 {%- endmacro %}
 
 {# 学习资源卡片：勾选“已学”存在浏览器本地 #}
+{% macro lesson_card(l) -%}
+<article class="res les" data-rid="lesson:{{ l.id }}" data-kind="lesson" data-free="1"
+  data-text="{{ (l.title ~ ' ' ~ l.summary ~ ' 站内课程 ' ~ (l.tags|map(attribute='name')|join(' ')))|lower }}">
+  <input type="checkbox" aria-label="标记为已学完：{{ l.title }}">
+  <div>
+    <h4><button type="button" class="linkbtn" data-lesson="{{ l.id }}">{{ l.title }}</button></h4>
+    <div class="meta">
+      <span class="chip kind-les">站内课程</span><span class="chip">{{ l.level }}</span><span class="chip">约 {{ l.minutes }} 分钟</span>
+      <span class="chip">{{ l.quiz|length }} 道小测验</span>{% if l.videos %}<span class="chip">含视频</span>{% endif %}
+    </div>
+    <p>{{ l.summary }}</p>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro lesson_reader(l) -%}
+<article class="reader" data-lesson-id="{{ l.id }}">
+  <p class="muted rmeta">{{ l.level }} · 约 {{ l.minutes }} 分钟 · {% for t in l.tags %}<span class="chip">{{ t.name }}</span> {% endfor %}</p>
+  <h2>{{ l.title }}</h2>
+  <div class="goals"><b>学完你会：</b><ul>{% for o in l.objectives %}<li>{{ o }}</li>{% endfor %}</ul></div>
+  <div class="rbody">{{ l.body_html|safe }}</div>
+  {% if l.practice %}<div class="callout practice"><b>在本站里练一练：</b>{{ l.practice }}</div>{% endif %}
+  {% for v in l.videos %}
+  <div class="vid" data-yt="{{ v.youtube }}">
+    <button type="button" class="vid-play" aria-label="播放视频：{{ v.title }}"><span aria-hidden="true">▶</span> {{ v.title }}<small>{{ v.channel }} · 在页面内播放</small></button>
+    <a class="vid-ext" href="https://www.youtube.com/watch?v={{ v.youtube }}" target="_blank" rel="noopener noreferrer">在 YouTube 打开 ↗</a>
+  </div>
+  {% endfor %}
+  {% if l.quiz %}
+  <section class="quiz" aria-label="小测验">
+    <h3>小测验（{{ l.quiz|length }} 题）</h3>
+    {% for q in l.quiz %}
+    <fieldset class="q" data-answer="{{ q.answer }}">
+      <legend>{{ loop.index }}. {{ q.q }}</legend>
+      {% for o in q.options %}<button type="button" class="opt" data-i="{{ loop.index0 }}">{{ o }}</button>{% endfor %}
+      <p class="expl" hidden>{{ q.explain }}</p>
+    </fieldset>
+    {% endfor %}
+    <p class="score" aria-live="polite"></p>
+  </section>
+  {% endif %}
+  {% if l.refs %}
+  <section class="refs"><h3>想深入？对应的名校 / 平台课程与资料</h3>
+    <ul>{% for r in l.refs %}<li>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}
+      <span class="muted">· {{ r.provider }} · {{ r.cost }}</span></li>{% endfor %}</ul>
+  </section>{% endif %}
+  <p class="note rfoot">本课是本站原创的讲解，参考了公开课程的主题大纲，并非课程原文；内容仅供学习，不构成投资建议。想系统学习，请看上面的原课程。</p>
+  <div class="rdone"><button type="button" class="btn lesson-done" aria-pressed="false">标记为已学完</button></div>
+</article>
+{%- endmacro %}
+
 {% macro res_card(r, matched=false) -%}
 <article class="res" data-rid="{{ r.id }}" data-kind="{{ r.kind }}" data-free="{{ 1 if r.cost in ['免费', '免费旁听'] else 0 }}"
   data-text="{{ (r.title ~ ' ' ~ r.provider ~ ' ' ~ r.why ~ ' ' ~ (r.tags|map(attribute='name')|join(' ')))|lower }}">

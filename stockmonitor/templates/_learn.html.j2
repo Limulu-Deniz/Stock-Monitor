@@ -4,7 +4,7 @@
   <article class="card" style="margin-top:16px" aria-labelledby="lh">
     <div class="head"><h2 id="lh">学习中心：按交易风格分板块，边盯盘边学</h2>
       <div class="prog"><span>已学 <b id="prog-total">0 / 0</b></span><div class="meterbar"><i id="prog-bar"></i></div></div></div>
-    <p class="note">每个板块给出“入门 → 进阶 → 高级”的学习路径，资源来自名校公开课（MIT、Yale、NYU Stern、Georgia Tech）、课程平台（Coursera、edX、Khan Academy、QuantConnect）、
+    <p class="note">每个板块给出“入门 → 进阶 → 高级”的学习路径，站内课程是本站原创的讲解，可以直接学；外部资源来自名校公开课（MIT、Yale、NYU Stern、Georgia Tech）、课程平台（Coursera、edX、Khan Academy、QuantConnect）、
       监管与交易所官方教育（SEC、FINRA、OCC、Cboe、美联储）以及 YouTube 频道和经典书籍。勾选“已学”会保存在你的浏览器里，可导出备份。
       <b>标有“✓ 已核实”</b>的链接在整理时核对过；其余的由定期的“链接体检”任务检查。</p>
     <div class="btnrow">
@@ -13,6 +13,10 @@
       <label class="btn" style="cursor:pointer">导入学习进度<input type="file" id="lp-import-file" accept="application/json" hidden></label>
     </div>
   </article>
+
+  {% for p in lrn.paths %}{% for st in p.stages %}{% for l in st['lessons'] %}
+  <template id="les-{{ l.id }}">{{ m.lesson_reader(l) }}</template>
+  {% endfor %}{% endfor %}{% endfor %}
 
   <h2 class="sec">选择学习板块</h2>
   <div class="tracks" role="group" aria-label="学习板块" style="margin-top:10px">
@@ -28,7 +32,8 @@
   <div class="filters" id="learn-filters" style="margin-top:18px">
     <div class="chips" id="learn-kinds" role="group" aria-label="资源类型">
       <button type="button" class="chip on" data-v="" aria-pressed="true">全部类型</button>
-      <button type="button" class="chip" data-v="course" aria-pressed="false">课程</button>
+      <button type="button" class="chip" data-v="lesson" aria-pressed="false">站内课程</button>
+      <button type="button" class="chip" data-v="course" aria-pressed="false">外部课程</button>
       <button type="button" class="chip" data-v="video" aria-pressed="false">视频</button>
       <button type="button" class="chip" data-v="article" aria-pressed="false">文章</button>
       <button type="button" class="chip" data-v="tool" aria-pressed="false">工具</button>
@@ -43,12 +48,14 @@
     <div class="pathhead">
       <h2>{{ t.icon }} {{ t.name }} <span class="muted" style="font-weight:400;font-size:14px">· {{ t.tagline }}</span></h2>
       <p style="margin-top:6px">{{ t.blurb }}</p>
+      {% if t.lesson_count %}<p class="note"><b>本板块：</b>{{ t.lesson_count }} 节站内课程（页面里直接学，带小测验）+ {{ t.count - t.lesson_count }} 个外部资源。</p>{% endif %}
       <p class="note"><b>你会学到：</b>{{ t.learn|join('；') }}</p>
       {% if t.reality %}<div class="callout"><b>现实检验：</b>{{ t.reality }}</div>{% endif %}
       {% if t.rules %}<div class="callout rule"><b>规则提示：</b>{{ t.rules }}</div>{% endif %}
     </div>
     {% for st in t.stages %}
     <div class="stage"><h3>{{ {'入门':'第一步 · 入门','进阶':'第二步 · 进阶','高级':'第三步 · 高级与实战'}[st.level] }}</h3>
+      {% for l in st['lessons'] %}{{ m.lesson_card(l) }}{% endfor %}
       {% for r in st['items'] %}{{ m.res_card(r) }}{% endfor %}
     </div>
     {% endfor %}

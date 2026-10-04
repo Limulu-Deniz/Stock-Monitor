@@ -248,3 +248,28 @@ def test_vercel_config_files_are_valid_json_and_keep_the_site_unindexed():
     assert "noindex" in headers["X-Robots-Tag"]
     # 仓库根目录的 vercel.json 必须关掉 Vercel 自己的 Git 构建，否则它会把仓库根目录当网站部署
     assert _json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["git"]["deploymentEnabled"] is False
+
+
+def test_lessons_are_rendered_into_the_learning_tab(demo_site):
+    html = (demo_site / "index.html").read_text(encoding="utf-8")
+    cat = learning.load_catalog(ROOT / "content")
+    assert html.count('class="res les"') == len(cat.lessons)
+    for x in cat.lessons:
+        assert f'id="les-{x.id}"' in html and f'data-lesson="{x.id}"' in html
+    assert 'id="dlg-lesson"' in html and 'data-v="lesson"' in html
+    # 视频只在点击后才加载：页面里不能预先出现 iframe，只有 data-yt 与外链
+    assert "<iframe" not in html.split("<script>")[0] and 'data-yt="PHe0bXAIuk0"' in html
+    assert "https://www.youtube.com/watch?v=PHe0bXAIuk0" in html
+
+
+def test_a_lesson_body_cannot_inject_markup(tmp_path):
+    import shutil
+    content = tmp_path / "content"
+    shutil.copytree(ROOT / "content", content)
+    text = (content / "lessons.toml").read_text(encoding="utf-8")
+    (content / "lessons.toml").write_text(text.replace("## 三种最常见的资产", "## <script>alert(7)</script>", 1), encoding="utf-8")
+    args = build_args(tmp_path, "--demo")
+    args[args.index("--content") + 1] = str(content)
+    assert cli.main(args) == 0
+    html = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    assert "<script>alert(7)</script>" not in html and "&lt;script&gt;alert(7)&lt;/script&gt;" in html

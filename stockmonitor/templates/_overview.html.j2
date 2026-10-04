@@ -178,6 +178,8 @@
       </div>
       <div class="rec">
         <h3>按今天信号挑出的学习内容</h3>
+        {% if lrn.recommend_lessons %}<div class="reclessons"><b>站内课程：</b>
+          {% for l in lrn.recommend_lessons %}<button type="button" class="chip kind-les" data-lesson="{{ l.id }}" title="{{ l.summary }}">{{ l.title }} · {{ l.minutes }} 分钟</button>{% endfor %}</div>{% endif %}
         {% for r in lrn.recommend %}{{ m.res_card(r, matched=true) }}{% endfor %}
         <p class="empty" id="rec-empty" hidden>推荐的内容你都学完了，真棒！去学习中心挑选下一个板块吧。</p>
       </div>
