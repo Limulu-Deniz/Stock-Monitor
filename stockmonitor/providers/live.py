@@ -31,6 +31,14 @@ log = logging.getLogger("stockmonitor.live")
 MARKET_NEWS_QUERIES = ["stock market", "Federal Reserve interest rates", "S&P 500 Nasdaq Wall Street"]
 MAX_QUALITY_LINES = 10
 
+# 这些接口都是非官方的，格式随时可能变。解析器出了“意料之外”的错（缺字段、类型不对……）时，
+# 和网络失败一样处理：降级并如实记录，而不是让一个数据源的意外拖垮整页。
+SOURCE_ERRORS = (FetchError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError)
+
+
+def _why(exc: Exception) -> str:
+    return str(exc) if isinstance(exc, FetchError) else f"返回了意料之外的数据格式（{type(exc).__name__}：{exc}）"
+
 
 @dataclass
 class Fetchers:
@@ -93,14 +101,14 @@ def fetch_all(
             cache.save(s, now)
             bundle.series[sym] = s
             log.info("%s：%d 根日线（截至 %s）", sym, len(s.bars), s.last_date)
-        except FetchError as exc:
+        except SOURCE_ERRORS as exc:
             cached = cache.load(sym)
             if cached is not None and cached.last_date is not None:
                 bundle.series[sym] = cached
                 age = (today - cached.last_date).days
-                notes.add(f"{sym}：{exc}；改用缓存数据（最后一根日线是 {age} 天前）")
+                notes.add(f"{sym}：{_why(exc)}；改用缓存数据（最后一根日线是 {age} 天前）")
             else:
-                notes.add(f"{sym}：{exc}，且没有缓存，已跳过")
+                notes.add(f"{sym}：{_why(exc)}，且没有缓存，已跳过")
 
     if cfg.benchmark not in bundle.series:
         raise FetchError(f"无法获取基准 {cfg.benchmark} 的行情（也没有缓存），无法生成页面。\n" + "\n".join(notes.lines[:5]))
@@ -113,8 +121,8 @@ def fetch_all(
             break
         try:
             bundle.fred[sid] = f.fred(http, sid, today)
-        except FetchError as exc:
-            notes.add(f"FRED {sid}：{exc}")
+        except SOURCE_ERRORS as exc:
+            notes.add(f"FRED {sid}：{_why(exc)}")
 
     # ---- 新闻
     if cfg.news and clock() <= deadline:
@@ -125,12 +133,12 @@ def fetch_all(
             got: list[Headline] = []
             try:
                 got = f.yahoo_news(http, inst.symbol)
-            except FetchError:
+            except SOURCE_ERRORS:
                 got = []
             if not got:
                 try:
                     got = f.google_news(http, news_mod.google_query_for(inst.symbol, inst.query))
-                except FetchError:
+                except SOURCE_ERRORS:
                     failures += 1
             bundle.news[inst.symbol] = news_mod.select(got, now, limit=8)
         if failures:
@@ -139,21 +147,21 @@ def fetch_all(
         for q in MARKET_NEWS_QUERIES:
             try:
                 market += f.google_news(http, q)
-            except FetchError as exc:
-                notes.add(f"大盘新闻“{q}”：{exc}")
+            except SOURCE_ERRORS as exc:
+                notes.add(f"大盘新闻“{q}”：{_why(exc)}")
         bundle.market_news = news_mod.select(market, now, limit=12)
 
     # ---- CNN 官方指数 / Reddit 热度
     if cfg.cnn_fear_greed and clock() <= deadline:
         try:
             bundle.cnn = f.cnn(http, today)
-        except FetchError as exc:
-            notes.add(f"CNN 恐惧贪婪指数：{exc}（不影响自算指数）")
+        except SOURCE_ERRORS as exc:
+            notes.add(f"CNN 恐惧贪婪指数：{_why(exc)}（不影响自算指数）")
     if cfg.reddit_buzz and clock() <= deadline:
         try:
             bundle.buzz = f.buzz(http)
-        except FetchError as exc:
-            notes.add(f"Reddit 热度榜：{exc}")
+        except SOURCE_ERRORS as exc:
+            notes.add(f"Reddit 热度榜：{_why(exc)}")
 
     bundle.quality = notes.capped()
     return bundle

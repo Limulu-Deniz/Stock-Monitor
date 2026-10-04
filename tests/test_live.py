@@ -155,3 +155,43 @@ def test_quality_lines_are_capped(cfg, bundle, tmp_path, http):
     many = {s for s in cfg.all_symbols() if s not in ("SPY", "^VIX", "AAPL")}
     out, _, _ = run(cfg, bundle, tmp_path, http, Script(bundle, series_fail=many))
     assert len(out.quality) == live.MAX_QUALITY_LINES + 1 and "另有" in out.quality[-1]
+
+
+def test_unexpected_parser_errors_degrade_instead_of_crashing(cfg, bundle, tmp_path, http):
+    """非官方接口改了格式时，解析器可能抛 KeyError/TypeError 之类，而不是 FetchError：同样要降级并记录。"""
+    class Odd(Script):
+        def fetchers(self):
+            f = super().fetchers()
+
+            def series(http_, sym, rng):
+                if sym == "MSFT":
+                    raise TypeError("'NoneType' object is not subscriptable")
+                return f.series(http_, sym, rng)
+
+            def boom(*a, **k):
+                raise KeyError("fng")
+
+            return live.Fetchers(series=series, fred=boom, yahoo_news=boom, google_news=boom, cnn=boom, buzz=boom)
+
+    out, _, _ = run(cfg, bundle, tmp_path, http, Odd(bundle))
+    assert "MSFT" not in out.series and "AAPL" in out.series
+    text = "\n".join(out.quality)
+    assert "意料之外的数据格式" in text and "TypeError" in text and "KeyError" in text
+    assert out.cnn is None and out.buzz == [] and out.fred == {} and out.market_news == []
+
+
+def test_unexpected_error_on_a_cached_symbol_uses_the_cache(cfg, bundle, tmp_path, http):
+    run(cfg, bundle, tmp_path, http)
+
+    class Odd(Script):
+        def fetchers(self):
+            f = super().fetchers()
+
+            def series(http_, sym, rng):
+                if sym == "AAPL":
+                    raise AttributeError("'list' object has no attribute 'get'")
+                return f.series(http_, sym, rng)
+            return live.Fetchers(series=series, fred=f.fred, yahoo_news=f.yahoo_news, google_news=f.google_news, cnn=f.cnn, buzz=f.buzz)
+
+    out, _, _ = run(cfg, bundle, tmp_path, http, Odd(bundle))
+    assert out.series["AAPL"].stale and any("AAPL" in q and "AttributeError" in q and "缓存" in q for q in out.quality)
