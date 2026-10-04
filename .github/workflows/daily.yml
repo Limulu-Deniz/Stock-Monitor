@@ -96,6 +96,14 @@ jobs:
           done
           echo "::warning::快照没能推送回仓库（页面不受影响，下次运行会再试）"
 
+      # 不开 Pages（比如私有仓库 + 免费账号）也能用：下载这个产物，解压后双击 index.html 即可
+      - name: 保存一份可下载的页面
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site
+          retention-days: 14
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -111,10 +119,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
-
-      - name: 发布失败时的提示
-        if: failure()
+      # 还没开启 Pages 时（接口返回 404）跳过发布并说明，免得每次运行都红一次；其他任何情况（含权限问题）都照常发布，失败会如实报错
+      - name: 检查是否已开启 GitHub Pages
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          echo "::error::发布失败。如果上一步报 404，说明这个仓库还没开启 GitHub Pages：到 Settings → Pages → Build and deployment → Source，选择 GitHub Actions，然后重新运行这个工作流。"
+          if out=$(gh api "repos/$REPO/pages" 2>&1); then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif echo "$out" | grep -q "HTTP 404"; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=还没开启 GitHub Pages::已跳过发布。想要网址：Settings → Pages → Build and deployment → Source 选 GitHub Actions，然后重新运行本工作流（私有仓库需要 GitHub Pro 及以上）。不开 Pages 也行：到本次运行页面底部下载名叫 site 的产物，解压后打开 index.html。"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: deployment
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/deploy-pages@v5
