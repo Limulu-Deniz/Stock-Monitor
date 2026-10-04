@@ -1,0 +1,60 @@
+# ============================================================
+#  我的美股监控台 · 配置文件
+#  改完提交到仓库，下一次定时任务（或手动运行）就会按新配置生成页面。
+# ============================================================
+
+# ------------------------------------------------------------
+#  自选股：每行一只。只有 symbol 必填。
+#    name  = 页面显示名（可中文）
+#    group = 分组（页面里可按组筛选）
+#    style = 你对这只票的主要玩法 day / swing / long（可留空）
+#    query = 新闻搜索词（代码容易重名时用，例如 V、META）
+#  最多 80 只；数量越多抓取越慢，也更容易被数据源限流。
+# ------------------------------------------------------------
+watchlist = [
+  { symbol = "AAPL",  name = "苹果",       group = "大型科技" },
+  { symbol = "MSFT",  name = "微软",       group = "大型科技" },
+  { symbol = "GOOGL", name = "谷歌 A",     group = "大型科技", query = "Alphabet Google stock" },
+  { symbol = "AMZN",  name = "亚马逊",     group = "大型科技" },
+  { symbol = "META",  name = "Meta",       group = "大型科技", query = "Meta Platforms stock" },
+  { symbol = "NVDA",  name = "英伟达",     group = "AI 与半导体", style = "swing" },
+  { symbol = "AVGO",  name = "博通",       group = "AI 与半导体" },
+  { symbol = "AMD",   name = "超威半导体", group = "AI 与半导体" },
+  { symbol = "TSM",   name = "台积电 ADR", group = "AI 与半导体", query = "TSMC stock" },
+  { symbol = "SMH",   name = "半导体 ETF", group = "AI 与半导体" },
+  { symbol = "TSLA",  name = "特斯拉",     group = "成长与消费", style = "day" },
+  { symbol = "NFLX",  name = "奈飞",       group = "成长与消费" },
+  { symbol = "COST",  name = "开市客",     group = "成长与消费", query = "Costco stock" },
+  { symbol = "WMT",   name = "沃尔玛",     group = "成长与消费", query = "Walmart stock" },
+  { symbol = "PLTR",  name = "Palantir",   group = "成长与消费" },
+  { symbol = "JPM",   name = "摩根大通",   group = "金融与价值" },
+  { symbol = "V",     name = "维萨",       group = "金融与价值", query = "Visa stock" },
+  { symbol = "BRK-B", name = "伯克希尔 B", group = "金融与价值", style = "long", query = "Berkshire Hathaway stock" },
+  { symbol = "LLY",   name = "礼来",       group = "医疗与能源", query = "Eli Lilly stock" },
+  { symbol = "XOM",   name = "埃克森美孚", group = "医疗与能源", query = "Exxon Mobil stock" },
+]
+
+[general]
+title = "我的美股监控台"
+# 你主要关注的交易风格（影响学习推荐的排序）：day = 日内，swing = 短线/波段，long = 长线
+styles = ["swing", "long"]
+# 抓取日线的历史长度。5y 足够计算 52 周高低、200 日线和情绪指数的一年走势
+history_range = "5y"
+
+[display]
+# 涨跌配色（页面右上角也可以随时切换）：
+#   us = 绿涨红跌（美股惯例） | cn = 红涨绿跌（A股习惯） | cb = 蓝涨红跌（色盲友好）
+price_colors = "us"
+
+[sources]
+news = true            # 个股/大盘新闻标题（Yahoo Finance RSS，失败时回退 Google News RSS）
+cnn_fear_greed = true  # 抓取 CNN 官方恐惧与贪婪指数做对照（非官方接口，失败会自动忽略）
+reddit_buzz = true     # Reddit 讨论热度榜（ApeWisdom 免费接口，只代表“关注度”，不代表看多看空）
+
+
+# ------------------------------------------------------------
+#  市场总览所用的指数、板块、宏观品种都有内置默认值，一般不用动。
+#  需要覆盖时取消注释，例如换一个基准：
+# ------------------------------------------------------------
+# [market]
+# benchmark = "SPY"

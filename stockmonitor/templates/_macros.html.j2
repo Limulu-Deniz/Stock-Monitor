@@ -1,0 +1,105 @@
+{# 公共小件：涨跌、分数徽章、行情卡片、ⓘ 概念按钮、发散条。所有动态文本由 Jinja 自动转义。 #}
+
+{% macro delta(x, nd=2) -%}
+<span class="d {{ x|dirc }}"><i aria-hidden="true">{{ x|arrow }}</i>{{ x|pct(nd) }}</span>
+{%- endmacro %}
+
+{% macro info(cid, label="") -%}
+<button type="button" class="info" data-concept="{{ cid }}" aria-label="了解：{{ label or cid }}" title="这是什么？">ⓘ</button>
+{%- endmacro %}
+
+{# 分数徽章：颜色之外带 ▲▼ 与文字档位 #}
+{% macro score_chip(sc, hlabel="") -%}
+{%- if sc.score is none -%}
+<span class="chip score na" title="{{ sc.reasons[0].text if sc.reasons else '' }}">数据不足</span>
+{%- else -%}
+<span class="chip score {{ sc.key }}" {% if hlabel %}title="{{ hlabel }}评分 {{ '%+d'|format(sc.score) }}（-100 ~ +100）"{% endif %}>
+  <span aria-hidden="true">{{ sc.score|arrow }}</span>{{ sc.label }} {{ '%+d'|format(sc.score) }}
+</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro tile(t) -%}
+{%- if t.ok -%}
+<div class="tile" title="{{ t.symbol }} · 截至 {{ t.asof }}{{ '（缓存数据）' if t.stale else '' }}">
+  <span class="lab">{{ t.name }}{% if t.stale %} <span class="muted">（旧数据）</span>{% endif %}</span>
+  <span class="val num">{% if t.kind == 'yield' %}{{ t.last|price(2) }}%{% else %}{{ t.last|price }}{% endif %}</span>
+  {{ t.spark|spark(w=64, h=24)|safe }}
+  {% if t.kind == 'yield' %}
+  <span class="d {{ t.chg_bp|dirc }}"><i aria-hidden="true">{{ t.chg_bp|arrow }}</i>{{ t.chg_bp|signed(1) }} bp</span>
+  {% else %}{{ delta(t.chg_pct) }}{% endif %}
+</div>
+{%- else -%}
+<div class="tile off"><span class="lab">{{ t.name }}</span><span class="val">—</span><span class="d flat">暂无数据</span></div>
+{%- endif -%}
+{%- endmacro %}
+
+{# 发散条：score 在 0-100，50 为中线；左冷右热（情绪分项用） #}
+{% macro sbar(score) -%}
+<div class="dbar" role="img" aria-label="{{ score|round(0)|int }}">
+  {%- if score is not none -%}
+    {%- if score >= 50 -%}<span class="f pos" style="width:{{ ((score - 50) / 50 * 50)|round(1) }}%"></span>
+    {%- else -%}<span class="f neg" style="width:{{ ((50 - score) / 50 * 50)|round(1) }}%"></span>{%- endif -%}
+  {%- endif -%}
+</div>
+{%- endmacro %}
+
+{# 贡献条：pts 为 +/- 分数，scale 为满刻度；方向色（涨跌令牌） #}
+{% macro pbar(pts, scale=35) -%}
+<div class="dbar ud">
+  {%- set sc = scale if scale else 1 -%}
+  {%- set w = ([pts|abs, sc]|min / sc * 50)|round(1) -%}
+  {%- if pts >= 0 -%}<span class="f pos" style="width:{{ w }}%"></span>{%- else -%}<span class="f neg" style="width:{{ w }}%"></span>{%- endif -%}
+</div>
+{%- endmacro %}
+
+{% macro tone_bar(t) -%}
+{%- if t.n -%}
+<div class="tonebar" role="img" aria-label="负面 {{ t.neg }} 条，中性 {{ t.neu }} 条，正面 {{ t.pos }} 条">
+  {%- if t.neg -%}<i class="n" style="flex:{{ t.neg }}"></i>{%- endif -%}
+  {%- if t.neu -%}<i class="z" style="flex:{{ t.neu }}"></i>{%- endif -%}
+  {%- if t.pos -%}<i class="p" style="flex:{{ t.pos }}"></i>{%- endif -%}
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro headline(h) -%}
+<li>
+  <span class="tone {{ h.key }}">{{ h.label }}</span>
+  <div>
+    {%- if h.link -%}<a href="{{ h.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ h.title }}</a>{%- else -%}{{ h.title }}{%- endif -%}
+    <div class="src">{{ h.source }}{% if h.source and h.pub %} · {% endif %}{% if h.pub %}<time data-time="{{ h.pub }}">{{ h.pub_text }}</time>{% endif %}</div>
+  </div>
+</li>
+{%- endmacro %}
+
+
+{# 评分理由：文字 + 贡献条；tag 能对应概念时附一个 ⓘ #}
+{% macro reasons(rs, scale=35) -%}
+<ul class="reasons">
+  {%- for r in rs %}
+  <li><span>{{ r.text }}{% if r.tag and tag_concept.get(r.tag) %} <button type="button" class="info" data-concept="{{ tag_concept[r.tag] }}" aria-label="了解相关概念">ⓘ</button>{% endif %}</span>
+    <span class="pts">{{ pbar(r.pts, scale) }}<b>{{ '%+.0f'|format(r.pts) }}</b></span></li>
+  {%- endfor %}
+</ul>
+{%- endmacro %}
+
+{# 学习资源卡片：勾选“已学”存在浏览器本地 #}
+{% macro res_card(r, matched=false) -%}
+<article class="res" data-rid="{{ r.id }}" data-kind="{{ r.kind }}" data-free="{{ 1 if r.cost in ['免费', '免费旁听'] else 0 }}"
+  data-text="{{ (r.title ~ ' ' ~ r.provider ~ ' ' ~ r.why ~ ' ' ~ (r.tags|map(attribute='name')|join(' ')))|lower }}">
+  <input type="checkbox" aria-label="标记为已学：{{ r.title }}">
+  <div>
+    <h4>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</h4>
+    <div class="meta">
+      <span class="chip">{{ r.kind_zh }}</span><span class="chip">{{ r.level }}</span><span class="chip">{{ r.cost }}</span>
+      {% if r.duration %}<span class="chip">{{ r.duration }}</span>{% endif %}<span class="chip">{{ r.provider }}</span>
+      {% if r.verified %}<span class="chip badge-v" title="整理时核对过网址与内容的日期">✓ 已核实 {{ r.verified }}</span>{% endif %}
+      {% if r.get('link_state') == 'dead' %}<span class="chip badge-dead" title="定期的“链接体检”发现这个网址已经打不开，可以用标题搜索新地址">✗ 链接可能已失效</span>{% endif %}
+    </div>
+    <p>{{ r.why }}</p>
+    {% if r.caution %}<p class="cau">{{ r.caution }}</p>{% endif %}
+    {% if matched and r.matched %}<p class="note">匹配今天的信号：{{ r.matched|map(attribute='name')|join('、') }}</p>{% endif %}
+  </div>
+</article>
+{%- endmacro %}

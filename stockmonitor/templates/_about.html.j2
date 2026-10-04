@@ -1,0 +1,64 @@
+{% import "_macros.html.j2" as m %}
+<section class="tab about" id="about" aria-label="方法与说明" hidden>
+<div class="grid">
+  <article class="card span-12">
+    <h2>这个页面怎么用</h2>
+    <ul>
+      <li><b>总览</b>：先看“市场环境”和“恐惧与贪婪”判断大盘适不适合进攻，再看 VIX、板块与利率。</li>
+      <li><b>自选股</b>：按你的交易风格看“日内 / 短线 / 长线”三个视角的评分，点开看走势图、关键价位、评分理由和新闻。</li>
+      <li><b>信号</b>：今天哪些股票出现了突破、放量、跳空、均线穿越等事件，以及信号相对昨天的变化。</li>
+      <li><b>学习中心</b>：每天的“今日一课”根据当天信号挑选；九个板块各有一条学习路径，可勾选进度。</li>
+    </ul>
+    <p class="note">想改自选股、配色或学习偏好：编辑仓库里的 <code>config.toml</code>；想增删学习资源：编辑 <code>content/*.toml</code>。提交后下一次定时任务（或手动运行）就会生效。</p>
+  </article>
+
+  <article class="card span-6">
+    <h2>三个视角的评分怎么算</h2>
+    <p class="note">每个分数是若干“因子 × 权重”的加总，范围 −100 ~ +100；点开个股详情能看到每一项的读数与加减分。档位：≥ +45 强多头 · +15 ~ +45 偏多 · −15 ~ +15 中性 · −45 ~ −15 偏空 · ≤ −45 强空头。</p>
+    <table class="simple"><thead><tr><th>视角</th><th>因子（权重）</th></tr></thead><tbody>
+      <tr><td><b>日内</b><br><span class="muted">最近一根日线</span></td><td>收盘位置（25）· 当日涨跌/ATR（25）· 放量确认（20）· 缺口及其成败（15）· 站上/跌破前日高低点（15）</td></tr>
+      <tr><td><b>短线</b><br><span class="muted">数天~数周</span></td><td>趋势：EMA8/21、50 日线（35）· 动量：MACD 柱、RSI（25）· 延伸度：距 EMA21 的 ATR 倍数（15）· 结构：20 日通道（15）· 量能：涨跌日量比（10）</td></tr>
+      <tr><td><b>长线</b><br><span class="muted">数月~数年</span></td><td>趋势/阶段：200 日线、50/200 排列、四阶段（35）· 动量：12-1 与 6 个月（25）· 相对强度：对 {{ meta.benchmark }}（20）· 距 52 周高点（20）</td></tr>
+    </tbody></table>
+    <p class="note" style="margin-top:8px">长线分数<b>只反映价格趋势</b>，不含基本面与估值。数据不足（上市不足 200 个交易日等）时显示“数据不足”，而不是 0 分——缺失不等于中性。</p>
+  </article>
+
+  <article class="card span-6">
+    <h2>恐惧与贪婪指数怎么算</h2>
+    <p class="note">参照 CNN 的公开方法：多个分项各自换算成“在自己过去一年里的百分位”，等权平均。CNN 用 7 项；其中期权看跌/看涨比没有免费稳定的数据源，本站用 6 项，并把 CNN 官方读数并列展示做对照。</p>
+    <ul>
+      <li><b>市场动量</b>：{{ meta.benchmark }} 相对 125 日均线的偏离</li>
+      <li><b>价格强度</b>：样本池“新高 − 新低”家数占比（5 日均值降噪）</li>
+      <li><b>市场广度</b>：样本池站上 50 日线的比例（3 日均值降噪）</li>
+      <li><b>波动率</b>：VIX 相对 50 日均线（反向）</li>
+      <li><b>避险需求</b>：近 20 日股票对长债的超额收益</li>
+      <li><b>垃圾债需求</b>：高收益债信用利差（缺数据时用 HYG 对 IEF）</li>
+    </ul>
+    <p class="note">历史曲线用同一套价格数据逐日回算，所以第一次运行就有完整的一年走势。样本池只有约 {{ meta.universe_size }} 只大盘股，反映的是大盘股的状态，不是全市场。极端读数是情绪的度量，不是择时信号。</p>
+  </article>
+
+  <article class="card span-12">
+    <h2>数据来源与可靠性</h2>
+    <table class="simple"><thead><tr><th>数据</th><th>来源</th><th>说明</th></tr></thead><tbody>
+      <tr><td>日线行情（股票、ETF、指数、期货、加密）</td><td>Yahoo Finance chart 接口（非官方）</td><td>未复权收盘价（含拆股调整，不含分红调整）；接口无承诺、可能限流，失败时用缓存并在页面标注“旧数据”。</td></tr>
+      <tr><td>利率、信用利差</td><td>FRED（美联储圣路易斯分行）</td><td>通常滞后 1 个交易日；高收益债利差 FRED 只提供滚动 3 年。</td></tr>
+      <tr><td>新闻标题</td><td>Yahoo Finance RSS → Google News RSS</td><td>只取标题、来源、时间、链接；情绪为词典法打分，不懂语境。</td></tr>
+      <tr><td>CNN 官方恐惧贪婪</td><td>CNN（非官方接口）</td><td>仅作对照，失败自动忽略；版权属 CNN。</td></tr>
+      <tr><td>Reddit 讨论热度</td><td>ApeWisdom</td><td>只是关注度，不代表看多看空。</td></tr>
+      <tr><td>FOMC 日程</td><td>美联储官网</td><td>2026 年日程已核对；其他年份请见官网。</td></tr>
+      <tr><td>学习资源</td><td>手工整理</td><td>“✓ 已核实”表示整理时核对过网址与内容；其余由每周链接体检检查可访问性。</td></tr>
+    </tbody></table>
+  </article>
+
+  <article class="card span-12">
+    <h2>局限与免责声明</h2>
+    <ul>
+      <li>所有指标和评分描述的是<b>历史价格的状态</b>，不是对未来的预测，也不是买卖建议。</li>
+      <li>日线数据无法反映盘中走势；日内交易请结合分时图、盘口与盘前信息。</li>
+      <li>样本池、词典、阈值都是简化假设，真实决策需要自己验证并承担风险。</li>
+      <li>日内交易者整体亏损的证据很强；杠杆与期权会放大亏损。请先用模拟盘或极小仓位练习。</li>
+    </ul>
+    <p class="disclaimer">生成工具版本 {{ meta.version }} · 数据截至 {{ meta.asof }}。本页面不是任何形式的投资建议、要约或推荐。</p>
+  </article>
+</div>
+</section>

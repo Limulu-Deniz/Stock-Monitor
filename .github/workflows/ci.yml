@@ -1,0 +1,37 @@
+name: 测试
+
+on:
+  push:
+    paths-ignore:
+      - "data/**"
+      - "**.md"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: 安装依赖（含指标交叉验证用的 pandas / ta）
+        run: pip install -r requirements-dev.txt
+
+      - name: 单元测试
+        run: python -m pytest
+
+      - name: 演示模式冒烟测试（不联网，整条流水线跑一遍）
+        run: python -m stockmonitor build --demo --out "$RUNNER_TEMP/site" && test -s "$RUNNER_TEMP/site/index.html"

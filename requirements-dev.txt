@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+# 以下仅用于指标的独立交叉验证测试（缺失时对应测试自动跳过）
+pandas
+numpy
+ta

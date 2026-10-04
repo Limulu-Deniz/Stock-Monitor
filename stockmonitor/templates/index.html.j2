@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-pc="{{ meta.price_colors }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{{ meta.title }}{% if meta.demo %}（演示数据）{% endif %}</title>
+<meta name="description" content="每日更新的美股监控台：技术面、情绪面，以及按交易风格分类的学习中心。仅供学习研究，不构成投资建议。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M5 22l7-8 5 5 9-11' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>{{ css|safe }}</style>
+<script>
+/* 渲染前先应用本地偏好，避免深色模式下闪白 */
+(function(){try{var t=localStorage.getItem('sm.theme'),p=localStorage.getItem('sm.pc'),r=document.documentElement;
+if(t==='light'||t==='dark')r.setAttribute('data-theme',t);if(p==='us'||p==='cn'||p==='cb')r.setAttribute('data-pc',p);}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{% if meta.demo %}<div class="banner demo" role="alert">演示数据：页面上所有价格、指标、新闻都是随机模拟的，与真实行情无关，仅用于预览界面。</div>{% endif %}
+
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <h1>{{ meta.title }}</h1>
+    <p class="sub">
+      <span>数据截至 {{ meta.asof }}</span><span>·</span><span>{{ meta.phase_zh }}</span><span>·</span>
+      <span>生成于 <time data-time="{{ meta.generated_at }}">{{ meta.generated_at[:16]|replace('T',' ') }} UTC</time></span>
+      <span class="pill" id="mkt-status"><i></i><span>美股状态…</span></span>
+    </p>
+  </div>
+  <div class="ctrl">
+    <button type="button" class="btn" id="btn-theme" aria-label="切换主题（自动 / 浅色 / 深色）">◐ 自动</button>
+    <div class="seg" role="group" aria-label="涨跌配色" data-role="pc">
+      <button type="button" data-pc="us" aria-pressed="false" title="绿涨红跌（美股惯例）">绿涨</button>
+      <button type="button" data-pc="cn" aria-pressed="false" title="红涨绿跌（A 股习惯）">红涨</button>
+      <button type="button" data-pc="cb" aria-pressed="false" title="蓝涨红跌（色盲友好）">蓝红</button>
+    </div>
+  </div>
+</div></header>
+
+<nav class="tabs" aria-label="页面导航"><div class="wrap">
+  <a href="#overview" aria-selected="true">总览</a><a href="#watchlist" aria-selected="false">自选股</a>
+  <a href="#signals" aria-selected="false">信号</a><a href="#learn" aria-selected="false">学习中心</a><a href="#about" aria-selected="false">方法与说明</a>
+</div></nav>
+
+<main id="main"><div class="wrap">
+  <p class="note" style="margin-top:12px">{{ meta.phase_note }}</p>
+  {% if meta.quality or meta.stale_symbols %}
+  <details class="warnbox"><summary>数据质量提示（{{ meta.quality|length }} 条{% if meta.stale_symbols %}，{{ meta.stale_symbols|length }} 个品种用的是缓存旧数据{% endif %}）</summary>
+    <ul>{% for q in meta.quality %}<li>{{ q }}</li>{% endfor %}
+    {% if meta.stale_symbols %}<li>使用缓存的品种：{{ meta.stale_symbols|join('、') }}</li>{% endif %}</ul>
+  </details>
+  {% endif %}
+
+  {% include "_overview.html.j2" %}
+  {% include "_watchlist.html.j2" %}
+  {% include "_signals.html.j2" %}
+  {% include "_learn.html.j2" %}
+  {% include "_about.html.j2" %}
+</div></main>
+
+<footer><div class="wrap"><p class="disclaimer">
+  本页面由程序自动生成，仅供学习与研究，<strong>不构成任何投资建议</strong>。数据来自第三方公开接口，可能延迟、缺失或有误；
+  技术指标与评分是对历史价格的描述，不是对未来的预测。请在做任何决定前自行核实，并为自己的盈亏负责。
+</p></div></footer>
+
+<dialog id="dlg-detail" aria-labelledby="dlg-title">
+  <div class="dlg-head"><h2 class="dlg-title" id="dlg-title"></h2><button type="button" class="dlg-x" aria-label="关闭">✕</button></div>
+  <div class="dlg-body"></div>
+</dialog>
+<dialog id="dlg-concept" aria-label="概念解释">
+  <div class="dlg-head"><h2>概念速查</h2><button type="button" class="dlg-x" aria-label="关闭">✕</button></div>
+  <div class="dlg-body"></div>
+</dialog>
+
+{% for it in watch if it.ok %}
+<script type="application/json" id="chart-{{ it.symbol|sid }}">{{ it.chart|tojson }}</script>
+{% endfor %}
+<script type="application/json" id="app-data">{{ app_data|tojson }}</script>
+<script>{{ js|safe }}</script>
+</body>
+</html>

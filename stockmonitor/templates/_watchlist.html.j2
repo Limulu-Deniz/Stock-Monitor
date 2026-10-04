@@ -1,0 +1,220 @@
+{% import "_macros.html.j2" as m %}
+<section class="tab" id="watchlist" aria-label="自选股">
+
+  <div class="filters" role="search">
+    <div class="chips" id="wl-groups" role="group" aria-label="分组">
+      <button type="button" class="chip on" data-v="" aria-pressed="true">全部</button>
+      {% for g in groups %}<button type="button" class="chip" data-v="{{ g.name }}" aria-pressed="false">{{ g.name }}</button>{% endfor %}
+    </div>
+    <label>侧重
+      <select id="wl-h" aria-label="侧重的交易视角">
+        <option value="day">日内</option><option value="swing" selected>短线</option><option value="long">长线</option>
+      </select></label>
+    <label>排序
+      <select id="wl-sort" aria-label="排序方式">
+        <option value="default">配置文件顺序</option><option value="horizon">按所选视角评分（高→低）</option>
+        <option value="chg">按当日涨幅</option><option value="rvol">按相对成交量</option>
+        <option value="rsi">按 RSI（高→低）</option><option value="rsi_low">按 RSI（低→高）</option>
+      </select></label>
+    <input type="search" id="wl-q" placeholder="搜索代码或名称" aria-label="搜索代码或名称">
+    <span class="note" id="wl-count"></span>
+  </div>
+
+  <div class="card">
+    <p class="note" style="margin:0 0 8px">点击任意一行查看走势图、关键价位、评分理由与新闻。评分范围 −100 ~ +100，只描述价格行为，不是买卖建议。
+      “日内/短线/长线”的含义见<a href="#about" data-go="about">方法与说明</a>。</p>
+    <table id="wl-table" data-h="swing">
+      <thead><tr>
+        <th>代码 / 名称</th><th class="r">收盘 · 当日</th><th class="r">5 日</th><th>趋势 {{ m.info('stage', '趋势阶段') }}</th>
+        <th class="c-day">日内</th><th class="c-swing">短线</th><th class="c-long">长线</th>
+        <th class="r">RSI</th><th class="r">量比</th><th>今日事件</th><th>近 60 日</th>
+      </tr></thead>
+      <tbody>
+      {% for it in watch %}
+        {% if it.ok %}
+        {% set sc = it.scores %}
+        <tr data-sym="{{ it.symbol }}" data-sid="{{ it.symbol|sid }}" data-i="{{ loop.index0 }}" data-group="{{ it.group or '未分组' }}"
+            data-name="{{ it.name }} {{ it.symbol }}" data-day="{{ sc.day.score if sc.day.score is not none else '' }}"
+            data-swing="{{ sc.swing.score if sc.swing.score is not none else '' }}" data-long="{{ sc.long.score if sc.long.score is not none else '' }}"
+            data-chg="{{ it.price.chg_pct }}" data-rvol="{{ it.price.rvol if it.price.rvol is not none else '' }}"
+            data-rsi="{{ it.ind.rsi if it.ind.rsi is not none else '' }}" tabindex="0" aria-label="{{ it.name }} {{ it.symbol }}，打开详情">
+          <td class="c-sym"><span class="sym">{{ it.symbol }}<small>{{ it.name }}{% if it.stale %} · 旧数据{% endif %}</small></span>
+            {% if it.style %}<span class="chip" title="你在配置里标注的主要玩法">{{ {'day':'日内','swing':'波段','long':'长线'}[it.style] }}</span>{% endif %}</td>
+          <td class="c-px r"><span class="num">{{ it.price.close|price(2 if it.price.close >= 10 else 3) }}</span><br>{{ m.delta(it.price.chg_pct) }}</td>
+          <td class="c-5d r">{{ m.delta(it.price.ret['5d'], 1) }}</td>
+          <td class="c-trend"><span class="chip">{{ it.trend.label }}</span><span class="stg" title="{{ it.trend.stage_label }}">{% if it.trend.stage %}阶段 {{ it.trend.stage }}{% endif %}</span></td>
+          <td class="c-day">{{ m.score_chip(sc.day, '日内') }}{% if it.changes and it.changes.delta and it.changes.delta.d is not none %}<span class="delta-s">较昨日 {{ it.changes.delta.d|signed(0) }}</span>{% endif %}</td>
+          <td class="c-swing">{{ m.score_chip(sc.swing, '短线') }}{% if it.changes and it.changes.delta and it.changes.delta.s is not none %}<span class="delta-s">较昨日 {{ it.changes.delta.s|signed(0) }}</span>{% endif %}</td>
+          <td class="c-long">{{ m.score_chip(sc.long, '长线') }}{% if it.changes and it.changes.delta and it.changes.delta.l is not none %}<span class="delta-s">较昨日 {{ it.changes.delta.l|signed(0) }}</span>{% endif %}</td>
+          <td class="c-rsi r num">{{ it.ind.rsi|score0 }}</td>
+          <td class="c-rvol r num">{{ it.price.rvol|price(1) }}×</td>
+          <td class="c-ev"><div class="evs">{% for e in it.events if e.sev >= 2 %}{% if loop.index <= 3 %}<span class="ev {{ 'up' if e.dir > 0 else ('down' if e.dir < 0 else '') }}" title="{{ e.text }}">{{ e.short }}</span>{% endif %}{% endfor %}</div></td>
+          <td class="c-spark">{{ it.spark|spark(w=96, h=28)|safe }}</td>
+        </tr>
+        {% else %}
+        <tr class="off" data-sym="{{ it.symbol }}" data-sid="{{ it.symbol|sid }}" data-i="{{ loop.index0 }}" data-group="{{ it.group or '未分组' }}" data-name="{{ it.name }} {{ it.symbol }}">
+          <td class="c-sym" colspan="11"><span class="sym">{{ it.symbol }}<small>{{ it.name }}</small></span> <span class="muted">{{ it.why }}</span></td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{# ---------- 每只股票的详情内容（用 <template> 存放，点开时才克隆进对话框） ---------- #}
+{% for it in watch if it.ok %}
+{% set sid = it.symbol|sid %}
+{% set sc = it.scores %}
+<template id="tpl-{{ sid }}" data-title="{{ it.name }}（{{ it.symbol }}）">
+  <div class="scorehead">
+    <span class="bigscore">{{ it.price.close|price(2 if it.price.close >= 10 else 3) }}</span>{{ m.delta(it.price.chg_pct) }}
+    <span class="chip">{{ it.trend.label }}</span><span class="chip">{{ it.trend.stage_label }}</span>
+    {% if it.trend.weekly %}<span class="chip">{{ it.trend.weekly.label }}{% if it.trend.weekly.alignment %} · {{ it.trend.weekly.alignment }}{% endif %}</span>{% endif %}
+    <span class="note">截至 {{ it.asof }}{% if it.stale %}（缓存旧数据）{% endif %} · 共 {{ it.bars }} 根日线</span>
+  </div>
+  {% if it.changes and (it.changes.flip or it.changes.streak_label) %}
+  <p class="note" style="margin-top:6px">{% if it.changes.flip %}<b>信号变化：</b>{{ it.changes.flip }}　{% endif %}{% if it.changes.streak_label %}{{ it.changes.streak_label }}{% endif %}</p>
+  {% endif %}
+
+  <div class="dtabs" role="tablist" aria-label="详情分页">
+    <button type="button" role="tab" data-pane="chart" aria-selected="true">走势图</button>
+    <button type="button" role="tab" data-pane="day" aria-selected="false">日内计划</button>
+    <button type="button" role="tab" data-pane="swing" aria-selected="false">短线</button>
+    <button type="button" role="tab" data-pane="long" aria-selected="false">长线</button>
+    <button type="button" role="tab" data-pane="tmpl" aria-selected="false">趋势模板</button>
+    <button type="button" role="tab" data-pane="news" aria-selected="false">新闻与热度</button>
+  </div>
+
+  {# --- 走势图 --- #}
+  <div class="pane" data-pane="chart">
+    <div class="cbar">
+      <div class="seg rg" role="group" aria-label="图表区间">
+        <button type="button" data-n="63" aria-pressed="false">3 个月</button>
+        <button type="button" data-n="126" aria-pressed="true">6 个月</button>
+        <button type="button" data-n="252" aria-pressed="false">1 年</button>
+      </div>
+      <div class="legend" role="group" aria-label="叠加指标（点击显示/隐藏）">
+        <button type="button" class="lg" data-k="ma20" aria-pressed="true"><i style="background:var(--s1)"></i>MA20</button>
+        <button type="button" class="lg" data-k="ma50" aria-pressed="true"><i style="background:var(--s2)"></i>MA50</button>
+        <button type="button" class="lg" data-k="ma200" aria-pressed="true"><i style="background:var(--s3)"></i>MA200</button>
+        <button type="button" class="lg" data-k="bb" aria-pressed="false"><i style="background:var(--muted)"></i>布林带</button>
+      </div>
+      <span class="note">鼠标/手指在图上移动看数值；键盘可聚焦图后用 ←/→ 切换</span>
+    </div>
+    <div class="chart" data-sid="{{ sid }}"></div>
+    <details class="tableview"><summary>表格视图（最近 10 个交易日）</summary>
+      <table class="simple"><thead><tr><th>日期</th><th class="r">开</th><th class="r">高</th><th class="r">低</th><th class="r">收</th><th class="r">成交量</th><th class="r">RSI</th></tr></thead><tbody>
+      {% set n = it.chart.dates|length %}
+      {% for i in range(n - 1, n - 11, -1) %}<tr><td>{{ it.chart.dates[i] }}</td><td class="r num">{{ it.chart.o[i] }}</td><td class="r num">{{ it.chart.h[i] }}</td><td class="r num">{{ it.chart.l[i] }}</td><td class="r num">{{ it.chart.c[i] }}</td><td class="r num">{{ it.chart.v[i]|compact }}</td><td class="r num">{{ it.chart.rsi[i]|score0 }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </div>
+
+  {# --- 日内计划 --- #}
+  <div class="pane" data-pane="day" hidden>
+    <div class="scorehead">{% if sc.day.score is not none %}<span class="bigscore {{ sc.day.key }}">{{ '%+d'|format(sc.day.score) }}</span>{% endif %}
+      <span class="chip score {{ sc.day.key }}">{{ sc.day.label }}</span>
+      <span class="note">回答：<b>最近一根日线是强还是弱、收在什么位置、有没有量能确认</b>。它是盘前计划的素材，不是预测。</span></div>
+    <h3 style="margin-top:12px">评分拆解 {{ m.info('candles', 'K线与日内力度') }}</h3>
+    {{ m.reasons(sc.day.reasons, 25) }}
+    <div class="twocol" style="margin-top:16px">
+      <div><h3>明天关注的价位 {{ m.info('pivot', '枢轴点') }}</h3>
+        <div class="ladder">{% for r in it|ladder %}<div class="lr {{ 'price' if r.key == 'price' else '' }}"><span>{{ r.label }}</span><span class="num">{{ r.text }}</span><span class="dist">{{ r.dist|pct(1) if r.dist is not none else '' }}</span></div>{% endfor %}</div>
+        <p class="note" style="margin-top:6px">枢轴点用最近一根日线的高/低/收计算；R=压力、S=支撑，百分比为距现价的距离。</p></div>
+      <div><h3>日内适配度 {{ m.info('atr', 'ATR') }}</h3>
+        <dl class="kv">
+          <dt>ATR(14)</dt><dd>{{ it.price.atr|price(2) }}（{{ it.price.atr_pct|pct(2, false) }}）</dd>
+          <dt>典型日波幅</dt><dd>≈ {{ it.price.atr|price(2) }} 美元</dd>
+          <dt>最近缺口</dt><dd>{{ it.price.gap_pct|pct(2) }}</dd>
+          <dt>量比 {{ m.info('rvol', '相对成交量') }}</dt><dd>{{ it.price.rvol|price(2) }}×</dd>
+          <dt>20 日高/低</dt><dd>{{ it.levels.hi20|price }} / {{ it.levels.lo20|price }}</dd>
+        </dl>
+        <p class="note" style="margin-top:8px">
+          {% if it.price.atr_pct is not none and it.price.atr_pct >= 0.02 %}波动充足（ATR% ≥ 2%），日内空间较大，同时风险也更大。
+          {% elif it.price.atr_pct is not none and it.price.atr_pct < 0.01 %}波动偏低（ATR% &lt; 1%），日内空间有限。
+          {% else %}波动适中。{% endif %}
+          <a href="#" data-concept="pdt">PDT 规则已变化 →</a></p>
+      </div>
+    </div>
+  </div>
+
+  {# --- 短线 --- #}
+  <div class="pane" data-pane="swing" hidden>
+    <div class="scorehead">{% if sc.swing.score is not none %}<span class="bigscore {{ sc.swing.key }}">{{ '%+d'|format(sc.swing.score) }}</span>{% endif %}
+      <span class="chip score {{ sc.swing.key }}">{{ sc.swing.label }}</span>
+      <span class="note">数天到数周：趋势 35 + 动量 25 + 延伸度 15 + 结构 15 + 量能 10（满分各自的权重）</span></div>
+    <h3 style="margin-top:12px">评分拆解</h3>
+    {{ m.reasons(sc.swing.reasons, 35) }}
+    <h3 style="margin-top:16px">指标读数</h3>
+    <div class="twocol">
+      <dl class="kv">
+        <dt>RSI(14) {{ m.info('rsi', 'RSI') }}</dt><dd>{{ it.ind.rsi|price(1) }}</dd>
+        <dt>MACD / 信号 / 柱 {{ m.info('macd', 'MACD') }}</dt><dd>{{ it.ind.macd|price(2) }} / {{ it.ind.macd_signal|price(2) }} / {{ it.ind.macd_hist|signed(2) }}</dd>
+        <dt>ADX {{ m.info('adx', 'ADX') }}</dt><dd>{{ it.ind.adx|price(1) }}（+DI {{ it.ind.pdi|price(1) }} / −DI {{ it.ind.mdi|price(1) }}）</dd>
+        <dt>随机指标 K / D {{ m.info('stochastic', '随机指标') }}</dt><dd>{{ it.ind.stoch_k|price(1) }} / {{ it.ind.stoch_d|price(1) }}</dd>
+        <dt>布林 %B / 带宽分位 {{ m.info('bollinger', '布林带') }}</dt><dd>{{ it.ind.bb_pct_b|price(2) }} / {{ it.ind.bb_bw_pctile|score0 }}%</dd>
+      </dl>
+      <dl class="kv">
+        <dt>EMA8 / EMA21 {{ m.info('ema', 'EMA') }}</dt><dd>{{ it.ind.ema8|price }} / {{ it.ind.ema21|price }}</dd>
+        <dt>SMA20 / 50</dt><dd>{{ it.ind.sma20|price }} / {{ it.ind.sma50|price }}</dd>
+        <dt>相对 50 日线</dt><dd>{{ it.ind.vs_sma50|pct(1) }}</dd>
+        <dt>涨跌日量比 {{ m.info('udv', '涨跌日成交量比') }}</dt><dd>{{ it.ind.udv|price(2) }}</dd>
+        <dt>20 日通道</dt><dd>{{ it.levels.lo20|price }} ~ {{ it.levels.hi20|price }}</dd>
+      </dl>
+    </div>
+    {% if it.events %}<h3 style="margin-top:16px">今日事件</h3>
+    <ul class="reasons">{% for e in it.events %}<li><span>{{ e.text }} <span class="dots" title="重要性">{{ '●' * e.sev }}{{ '○' * (3 - e.sev) }}</span></span><span></span></li>{% endfor %}</ul>{% endif %}
+  </div>
+
+  {# --- 长线 --- #}
+  <div class="pane" data-pane="long" hidden>
+    <div class="scorehead">{% if sc.long.score is not none %}<span class="bigscore {{ sc.long.key }}">{{ '%+d'|format(sc.long.score) }}</span>{% endif %}
+      <span class="chip score {{ sc.long.key }}">{{ sc.long.label }}</span>
+      <span class="note">数月到数年：趋势/阶段 35 + 动量 25 + 相对强度 20 + 回撤位置 20。<b>仅价格，不含基本面与估值。</b></span></div>
+    <h3 style="margin-top:12px">评分拆解 {{ m.info('stage', '趋势阶段') }}</h3>
+    {{ m.reasons(sc.long.reasons, 35) }}
+    <div class="twocol" style="margin-top:16px">
+      <div><h3>区间表现</h3>
+        <table class="simple"><tbody>
+          {% for label, key in [('1 个月','1m'),('3 个月','3m'),('6 个月','6m'),('12 个月','12m'),('今年以来','ytd'),('12-1 动量','mom_12_1')] %}
+          <tr><td>{{ label }}{% if key == 'mom_12_1' %} {{ m.info('mom121', '12-1 动量') }}{% endif %}</td><td class="r">{{ m.delta(it.price.ret[key], 1) }}</td></tr>{% endfor %}
+          <tr><td>相对大盘（12 个月）{{ m.info('rs', '相对强度') }}</td><td class="r">{{ m.delta(it.price.excess_12m, 1) }}</td></tr>
+        </tbody></table></div>
+      <div><h3>52 周与波动</h3>
+        <dl class="kv">
+          <dt>52 周高 / 低 {{ m.info('high52', '52周高低点') }}</dt><dd>{{ it.price.hi52|price }} / {{ it.price.lo52|price }}</dd>
+          <dt>距 52 周高点</dt><dd>{{ it.price.pct_from_hi52|pct(1) }}</dd>
+          <dt>高于 52 周低点</dt><dd>{{ it.price.pct_above_lo52|pct(0) }}</dd>
+          <dt>相对 200 日线</dt><dd>{{ it.ind.vs_sma200|pct(1) }}</dd>
+          <dt>历史波动率 20 / 60 日</dt><dd>{{ it.price.hv20|pct(0, false) }} / {{ it.price.hv60|pct(0, false) }}</dd>
+        </dl>
+        {% if it.trend.weekly %}<p class="note" style="margin-top:8px"><b>周线 {{ m.info('weekly', '多周期共振') }}：</b>{{ it.trend.weekly.label }}；收盘相对 30 周线 {{ it.trend.weekly.vs_sma30|pct(1) }}，周线 RSI {{ it.trend.weekly.rsi|price(0) }}。</p>{% endif %}</div>
+    </div>
+  </div>
+
+  {# --- 趋势模板 --- #}
+  <div class="pane" data-pane="tmpl" hidden>
+    <div class="scorehead"><span class="bigscore">{{ it.template.passed }}/{{ it.template.total }}</span>
+      <span class="chip score {{ 'up' if it.template.qualifies else 'flat' }}">{{ '8 条全部通过' if it.template.qualifies else '未全部通过' }}</span>
+      <span class="note">Minervini 趋势模板 {{ m.info('trend-template', '趋势模板') }}：通过只是“值得研究”的资格，不是买入理由</span></div>
+    {% if it.template.available %}
+    <ul class="checks" style="margin-top:12px;font-size:14px">
+      {% for c in it.template['items'] %}<li style="grid-template-columns:24px 1fr auto"><span class="{{ 'ok' if c.ok is true else ('no' if c.ok is false else 'na') }}" aria-label="{{ '通过' if c.ok is true else ('未通过' if c.ok is false else '无数据') }}">{{ '✓' if c.ok is true else ('✗' if c.ok is false else '?') }}</span>
+        <span>{{ c.n }}. {{ c.text }}</span><span class="muted num" style="font-size:12.5px">{{ c.value }}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="empty">日线不足 221 根，无法评估趋势模板。</p>{% endif %}
+  </div>
+
+  {# --- 新闻 --- #}
+  <div class="pane" data-pane="news" hidden>
+    {% if it.news %}
+      <div class="note">标题基调：<b>{{ it.news_tone.label }}</b>（正面 {{ it.news_tone.pos }} · 中性 {{ it.news_tone.neu }} · 负面 {{ it.news_tone.neg }}，共 {{ it.news_tone.n }} 条）<div style="margin-top:6px">{{ m.tone_bar(it.news_tone) }}</div></div>
+      <ul class="news" style="margin-top:10px">{% for h in it.news %}{{ m.headline(h) }}{% endfor %}</ul>
+      <p class="note" style="margin-top:8px">词典法打分，不懂语境和反讽，仅供参考 {{ m.info('headline-tone', '新闻标题情绪') }}</p>
+    {% else %}<p class="empty">没有抓到这只股票的新闻标题。</p>{% endif %}
+    {% if it.buzz %}<h3 style="margin-top:14px">Reddit 热度 {{ m.info('buzz', '散户热度') }}</h3>
+      <p class="note">热度排名第 <b>{{ it.buzz.rank }}</b>，提及 {{ it.buzz.mentions }} 次（24 小时前 {{ it.buzz.mentions_24h_ago if it.buzz.mentions_24h_ago is not none else '—' }} 次）。关注度≠方向。</p>{% endif %}
+  </div>
+</template>
+{% endfor %}

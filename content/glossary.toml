@@ -1,0 +1,426 @@
+# 概念词典：页面上每个指标旁边的 ⓘ 就是这里的卡片。
+# 字段：id / term / en / summary（一句话）/ formula（可选）/ read（怎么读）/ pitfall（常见误区）/ tags / link（可选，外部延伸阅读）
+# 原则：解释“是什么、怎么算、怎么读、哪里会错”，不给买卖建议。
+
+[[concept]]
+id = "sma"
+term = "简单移动平均（SMA）"
+en = "Simple Moving Average"
+summary = "最近 N 个收盘价的算术平均，用来过滤噪音、看趋势方向。常用 20 / 50 / 200 日。"
+formula = "SMA(N) = (最近 N 个收盘价之和) ÷ N"
+read = "价格在均线上方且均线向上 = 上升趋势；200 日线常被当作长期牛熊分界；价格与均线的距离大，说明短线偏离大。"
+pitfall = "均线是滞后指标；震荡行情里价格反复穿越均线，会产生大量假信号。"
+tags = ["moving-average", "trend"]
+link = "https://en.wikipedia.org/wiki/Moving_average"
+
+[[concept]]
+id = "ema"
+term = "指数移动平均（EMA）"
+en = "Exponential Moving Average"
+summary = "给近期价格更高权重的均线，比 SMA 反应更快。短线常用 EMA8 / EMA21。"
+formula = "EMA_t = α·价格_t + (1-α)·EMA_{t-1}，α = 2 / (N+1)"
+read = "EMA8 在 EMA21 之上且都向上 = 短线偏强；回踩 EMA21 不破常被当作“趋势中的低风险位置”。"
+pitfall = "反应快的代价是更容易被噪音骗；周期越短，假信号越多。"
+tags = ["moving-average", "trend"]
+link = "https://en.wikipedia.org/wiki/Moving_average"
+
+[[concept]]
+id = "golden-cross"
+term = "金叉 / 死叉"
+en = "Golden Cross / Death Cross"
+summary = "50 日线上穿 200 日线叫金叉，下穿叫死叉，是流传最广的长期趋势信号。"
+read = "更适合当作“趋势已经形成”的确认，而不是精确的买卖点。"
+pitfall = "信号滞后很多：金叉出现时价格往往已经上涨一大段，死叉也常出现在阶段性低点附近。"
+tags = ["moving-average", "trend"]
+link = "https://en.wikipedia.org/wiki/Moving_average"
+
+[[concept]]
+id = "rsi"
+term = "相对强弱指数（RSI）"
+en = "Relative Strength Index"
+summary = "衡量最近一段时间上涨力量与下跌力量的对比，范围 0–100。"
+formula = "RS = 平均涨幅 ÷ 平均跌幅（Wilder 平滑，常用 14 日）；RSI = 100 − 100 ÷ (1 + RS)"
+read = "经典读法：>70 偏超买，<30 偏超卖。强上升趋势里 RSI 常在 40–80 摆动，强下降趋势里常在 20–60（不同作者区间略有差异）——所以趋势里的“超买”可以持续很久。"
+pitfall = "超买≠该卖，超卖≠该买。逆着强趋势用 RSI 抄底摸顶，是新手最常见的亏损来源之一。"
+tags = ["rsi", "momentum", "mean-reversion"]
+link = "https://en.wikipedia.org/wiki/Relative_strength_index"
+
+[[concept]]
+id = "macd"
+term = "MACD"
+en = "Moving Average Convergence Divergence"
+summary = "用两条 EMA 的差值观察动量的变化，附带信号线和柱状体。"
+formula = "DIF = EMA12 − EMA26；DEA = DIF 的 EMA9；柱 = DIF − DEA"
+read = "柱子由负转正 = 上行动能转强；DIF 上穿 0 轴 = 中期趋势转多；价格创新高而柱子没创新高称为“顶背离”，只是一个提示。"
+pitfall = "震荡市里信号频繁反复；背离可以持续很久而价格依然上涨。"
+tags = ["macd", "momentum"]
+link = "https://en.wikipedia.org/wiki/MACD"
+
+[[concept]]
+id = "bollinger"
+term = "布林带"
+en = "Bollinger Bands"
+summary = "围绕 20 日均线上下各 2 倍标准差画出的通道，用来观察波动的收缩与扩张。"
+formula = "中轨 = SMA20；上/下轨 = 中轨 ± 2×(20 日总体标准差)"
+read = "在收益近似正态的假设下，约 95% 的收盘价落在带内（真实市场并不严格服从）。带宽收窄是“波动压缩”，带宽扩张说明波动加大。"
+pitfall = "强趋势里价格可以沿着上轨（或下轨）一路走，触及上轨≠该卖。"
+tags = ["bollinger", "volatility"]
+link = "https://en.wikipedia.org/wiki/Bollinger_Bands"
+
+[[concept]]
+id = "squeeze"
+term = "波动压缩（挤压）"
+en = "Volatility Squeeze"
+summary = "布林带宽处于近半年最窄的一端：价格波动在收缩，常出现在较大波动之前。"
+formula = "带宽 = (上轨 − 下轨) ÷ 中轨；与近 120 根的带宽比较分位"
+read = "压缩只说明“要变盘”，不说明方向。常见做法是等待放量突破压缩区间再行动。"
+pitfall = "压缩可以持续很久，也可能以假突破收场。"
+tags = ["bollinger", "volatility", "breakout"]
+
+[[concept]]
+id = "atr"
+term = "平均真实波幅（ATR）"
+en = "Average True Range"
+summary = "“一个典型交易日能走多远”的度量，用来定止损距离和仓位大小。"
+formula = "TR = max(高−低, |高−昨收|, |低−昨收|)；ATR = TR 的 Wilder 平滑（14 日）"
+read = "ATR% = ATR ÷ 价格。日内交易者想要 ATR% 足够大的标的；止损距离常按 1–3 倍 ATR 设置，让止损不被日常噪音扫掉。"
+pitfall = "ATR 只描述波动大小，不指示方向；财报等事件会让它突然失效。"
+tags = ["atr", "volatility", "position-sizing"]
+link = "https://en.wikipedia.org/wiki/Average_true_range"
+
+[[concept]]
+id = "adx"
+term = "平均趋向指数（ADX）"
+en = "Average Directional Index"
+summary = "衡量趋势“强不强”，不分多空。"
+formula = "由 +DI / −DI 的差异占比 DX，再做 Wilder 平滑得到 ADX"
+read = "ADX > 25 通常认为趋势较强，< 20 偏震荡；+DI 在 −DI 之上偏多。趋势策略在 ADX 高时更有效，均值回归在 ADX 低时更有效。"
+pitfall = "ADX 上升可能发生在下跌趋势里；它本身没有方向。"
+tags = ["adx", "trend"]
+link = "https://en.wikipedia.org/wiki/Average_directional_movement_index"
+
+[[concept]]
+id = "stochastic"
+term = "随机指标（KD）"
+en = "Stochastic Oscillator"
+summary = "看收盘价处在最近 N 日高低区间的什么位置。"
+formula = "%K = (收盘 − N 日最低) ÷ (N 日最高 − N 日最低) × 100；常用 (14,3,3)"
+read = ">80 偏高位、<20 偏低位；K 上穿 D 常被视作短线转强。"
+pitfall = "单边行情里会长时间钝化在高位或低位。"
+tags = ["momentum", "mean-reversion"]
+link = "https://en.wikipedia.org/wiki/Stochastic_oscillator"
+
+[[concept]]
+id = "rvol"
+term = "相对成交量（RVOL）"
+en = "Relative Volume"
+summary = "今天成交量是过去 20 日平均的几倍，用来判断行情有没有资金参与。"
+formula = "RVOL = 今日成交量 ÷ 此前 20 日平均成交量（不含今日）"
+read = ">1.5 算明显放量，>2 很强；放量突破比缩量突破更可信；缩量上涨说明参与度不足。"
+pitfall = "财报日、期权到期日、指数调整日的放量，不一定代表趋势性资金。"
+tags = ["volume", "breakout"]
+
+[[concept]]
+id = "udv"
+term = "涨跌日成交量比"
+en = "Up/Down Volume Ratio"
+summary = "近 20 日里，上涨日成交量合计 ÷ 下跌日成交量合计。"
+read = ">1 说明资金更多出现在上涨日（偏吸筹），<1 说明下跌日放量更多（偏派发）。"
+pitfall = "样本只有 20 天，单日极端放量会扭曲结果。"
+tags = ["volume"]
+
+[[concept]]
+id = "obv"
+term = "能量潮（OBV）"
+en = "On-Balance Volume"
+summary = "涨日累加成交量、跌日累减，观察资金流向与价格是否一致。"
+read = "价格创新高而 OBV 没有创新高，常被称为量价背离，提示上涨缺乏资金支持。"
+pitfall = "只用成交量方向，不考虑涨跌幅度；与价格同向时没有额外信息。"
+tags = ["volume"]
+link = "https://en.wikipedia.org/wiki/On-balance_volume"
+
+[[concept]]
+id = "gap"
+term = "跳空缺口"
+en = "Gap"
+summary = "今天开盘价明显高于或低于昨天收盘价。"
+formula = "缺口% = 今日开盘价 ÷ 昨日收盘价 − 1"
+read = "由财报或重大消息驱动、伴随放量、并且收盘守住缺口方向的缺口，通常比“无消息的缺口”更有持续性——这是经验法则，需要用自己的数据验证。"
+pitfall = "很多缺口会在几天内回补；“缺口必回补”同样是个迷思。"
+tags = ["gap", "day-trading", "volume"]
+
+[[concept]]
+id = "pivot"
+term = "枢轴点与支撑阻力"
+en = "Pivot Points"
+summary = "用前一交易日的高、低、收计算出的 7 个价位，是日内常被关注的参考线。"
+formula = "P = (H+L+C)/3；R1 = 2P−L；S1 = 2P−H；R2 = P+(H−L)；S2 = P−(H−L)"
+read = "P 常被当作多空分水岭，R/S 是可能遇到压力/支撑的位置。它们之所以“有用”，只因为很多人同时盯着它们。"
+pitfall = "价位只是参考；放量突破或跌破时不要硬扛。"
+tags = ["pivot", "day-trading"]
+link = "https://en.wikipedia.org/wiki/Pivot_point_(technical_analysis)"
+
+[[concept]]
+id = "support-resistance"
+term = "支撑与阻力"
+en = "Support and Resistance"
+summary = "价格曾多次止跌/止涨的区域：前高前低、整数关口、均线、成交密集区。"
+read = "被反复测试的价位更重要；被放量突破后，原阻力常转为支撑（反之亦然）。把它当作“区域”而不是一条精确的线。"
+pitfall = "后见之明下总能画出完美的线；实盘里要预先写下“跌破哪里就承认看错”。"
+tags = ["pivot", "breakout", "trend"]
+link = "https://en.wikipedia.org/wiki/Support_and_resistance"
+
+[[concept]]
+id = "candles"
+term = "K 线形态"
+en = "Candlestick Patterns"
+summary = "吞没、锤子线、射击之星、内包日等单根或多根 K 线的组合。"
+read = "只有出现在合适的位置（趋势末端、关键价位）并有量能配合时才值得关注；本站只在有趋势背景时才标出吞没/锤子/射击之星。"
+pitfall = "单独的 K 线形态预测力有限，学术检验的结论并不一致；不要因为某个名字好听的形态就交易。"
+tags = ["candlestick", "day-trading"]
+link = "https://en.wikipedia.org/wiki/Candlestick_chart"
+
+[[concept]]
+id = "breakout"
+term = "突破与假突破"
+en = "Breakout / False Breakout"
+summary = "收盘价突破前 N 日高点（或跌破低点）。"
+read = "更可信的突破：放量（≥1.5 倍均量）、收盘价靠近当日高点、此前有波动收缩、大盘环境配合。突破后买点不宜追得太远。"
+pitfall = "假突破很常见——所以要事先定好“收回区间内就认错”的止损。"
+tags = ["breakout", "volume", "swing-trading"]
+
+[[concept]]
+id = "high52"
+term = "52 周新高 / 新低"
+en = "52-Week High / Low"
+summary = "过去一年（约 252 个交易日）的最高与最低价。"
+read = "学术研究发现，价格接近 52 周高点的股票往往延续动量（George & Hwang, 2004）；创新低则通常意味着趋势仍然向下。"
+pitfall = "“离高点越远越便宜”是危险的直觉：很多股票是因为基本面恶化才在低位。"
+tags = ["breakout", "momentum", "relative-strength"]
+
+[[concept]]
+id = "stage"
+term = "四阶段分析"
+en = "Stage Analysis (Weinstein)"
+summary = "把一只股票的生命周期分成：第 1 阶段筑底、第 2 阶段上升、第 3 阶段筑顶、第 4 阶段下降。"
+read = "以 30 周均线（≈150 日线）为核心：均线走平且价格围绕它震荡=筑底/筑顶；均线上行且价格在上方=上升期；均线下行且价格在下方=下降期。多数趋势交易者只在第 2 阶段做多。"
+pitfall = "阶段是事后才能确认的描述，转折点附近会反复；本站用规则近似，仅供学习。"
+tags = ["stage", "trend", "moving-average"]
+
+[[concept]]
+id = "trend-template"
+term = "趋势模板（SEPA 8 条）"
+en = "Minervini Trend Template"
+summary = "Mark Minervini 用来筛选“值得研究”的强势股的 8 条价格条件。"
+read = "价 > 150/200 日线、150 > 200、200 日线上行、50 > 150 > 200、价 > 50 日线、距 52 周低点 ≥30%、距高点 ≤25%、相对强度领先。全部满足 = 处于典型的上升期结构。"
+pitfall = "通过模板只是“资格”，不是买入理由；还需要合适的入场点、止损与市场环境配合。本站的第 8 条用“12 个月跑赢大盘”近似真正的 RS 排名。"
+tags = ["trend-template", "stage", "relative-strength"]
+
+[[concept]]
+id = "rs"
+term = "相对强度（RS）"
+en = "Relative Strength"
+summary = "个股相对大盘（或相对其他股票）的强弱，不要和 RSI 混淆。"
+formula = "RS 线 = 个股价格 ÷ 基准价格；上升 = 跑赢"
+read = "RS 线创新高常早于价格创新高；强势市场里，持续领涨的股票通常 RS 排名靠前（如 IBD 的 RS Rating 为全市场 1–99 的百分位）。"
+pitfall = "和 RSI 名字相近但完全不同；只与基准比较，基准选错结论就错。"
+tags = ["relative-strength", "momentum"]
+
+[[concept]]
+id = "mom121"
+term = "12-1 动量"
+en = "12-1 Momentum"
+summary = "过去 12 个月涨幅，去掉最近 1 个月。"
+read = "中期动量效应由 Jegadeesh & Titman（1993）系统记录：过去 3–12 个月的赢家往往继续跑赢。跳过最近一个月，是因为一个月尺度上存在短期反转。"
+pitfall = "动量会在市场拐点处剧烈回撤（“动量崩溃”）；历史有效不代表未来有效。"
+tags = ["momentum", "relative-strength"]
+
+[[concept]]
+id = "weekly"
+term = "多周期共振"
+en = "Multi-Timeframe Alignment"
+summary = "用周线判断大方向，用日线找时机；日周同向时胜率更友好。"
+read = "周线多头 + 日线回踩企稳，是波段交易者最常用的组合；日周背离时降低仓位或等待。"
+pitfall = "周期选多了会互相矛盾；固定一套（周/日）并长期使用即可。"
+tags = ["trend", "swing-trading"]
+
+[[concept]]
+id = "vix"
+term = "VIX 恐慌指数"
+en = "CBOE Volatility Index"
+summary = "由标普 500 指数期权价格推算的“未来 30 天隐含波动率”（年化百分比）。"
+formula = "VIX 20 ≈ 市场预期年化波动 20%：约等于一个月 ±5.8%（20÷√12）、一天 ±1.26%（20÷√252）的 1 个标准差"
+read = "常见经验分档（非官方标准）：<15 低波动，15–20 正常，20–25 偏高，25–30 紧张，>30 恐慌。VIX 通常与股指反向变动。"
+pitfall = "VIX 是“预期波动”的价格，不是对涨跌方向的预测；低 VIX 可以持续数年。"
+tags = ["vix", "volatility", "fear-greed"]
+link = "https://en.wikipedia.org/wiki/VIX"
+
+[[concept]]
+id = "vix-term"
+term = "VIX 期限结构"
+en = "VIX Term Structure"
+summary = "比较短期（VIX）与 3 个月（VIX3M）的隐含波动率。"
+formula = "比值 = VIX ÷ VIX3M；<1 为正常升水（contango），>1 为近端倒挂（backwardation）"
+read = "平静时远月波动率更高（升水）；倒挂说明市场在为眼前的风险付更高价格，通常出现在急跌或恐慌时。"
+pitfall = "单日倒挂可能只是噪音；看持续性。"
+tags = ["vix", "volatility"]
+
+[[concept]]
+id = "fear-greed"
+term = "恐惧与贪婪指数"
+en = "Fear & Greed Index"
+summary = "把多个情绪相关指标合成一个 0–100 的读数：越低越恐惧，越高越贪婪。"
+read = "本站的算法参照 CNN：6 个分项各自换算成“在自己过去一年里的百分位”，再等权平均。分档：≤24 极度恐惧 / 25–44 恐惧 / 45–55 中性 / 56–75 贪婪 / ≥76 极度贪婪。"
+pitfall = "极端读数是情绪的度量而不是择时信号，可以持续很久；“别人贪婪时恐惧”需要配合估值、趋势和你自己的周期。"
+tags = ["fear-greed", "vix", "breadth"]
+link = "https://edition.cnn.com/2025/04/07/business/what-is-cnn-fear-and-greed-index"
+
+[[concept]]
+id = "breadth"
+term = "市场广度"
+en = "Market Breadth"
+summary = "有多少股票在跟着指数一起涨：站上 50/200 日线的比例、新高家数 vs 新低家数。"
+read = "指数创新高而广度走弱（少数权重股拉升），说明上涨基础变窄，往往更脆弱；广度扩张的上涨更健康。"
+pitfall = "本站的样本是你的自选股 + 行业 ETF + 约 30 只大盘股，不是全市场，只能反映大盘股的整体状态。"
+tags = ["breadth", "fear-greed"]
+
+[[concept]]
+id = "credit-spread"
+term = "信用利差"
+en = "High-Yield Credit Spread"
+summary = "垃圾债（高收益债）收益率比同期国债多出的部分，是风险偏好的温度计。"
+read = "利差收窄=资金愿意承担风险（偏贪婪）；利差急剧走阔=避险（偏恐惧），历史上危机期间曾飙升到 10% 以上。信用市场往往比股市更早发出压力信号。"
+pitfall = "绝对水平要放在自己的历史分位里看；不同周期的“正常值”不同。"
+tags = ["credit", "macro", "fear-greed"]
+link = "https://fred.stlouisfed.org/series/BAMLH0A0HYM2"
+
+[[concept]]
+id = "regime"
+term = "市场环境（多头 / 震荡 / 空头）"
+en = "Market Regime"
+summary = "先判断“大盘现在适不适合进攻”，再决定个股怎么做。"
+read = "SEPA 框架示例：多头（指数站上 200 日线、广度扩张）可用较大的单笔风险；震荡时缩小仓位；空头时以现金为主。同样的选股方法，在不同环境下成功率差别很大。"
+pitfall = "环境判断是滞后的；它的作用是控制总风险，而不是预测拐点。"
+tags = ["trend", "risk", "breadth"]
+
+[[concept]]
+id = "position-sizing"
+term = "仓位管理"
+en = "Position Sizing"
+summary = "先决定“这笔交易最多亏多少”，再倒推买多少股。"
+formula = "股数 = (账户 × 单笔风险%) ÷ (入场价 − 止损价)"
+read = "例：账户 100,000，单笔风险 1% = 1,000；入场 50、止损 46.5，每股风险 3.5，可买约 285 股（1,000 ÷ 3.5 ≈ 285.7，向下取整），最大亏损约 998。把止损放远，股数就应当减少。"
+pitfall = "不要先决定买多少再事后找止损；也不要在亏损后加倍下注试图“翻本”。"
+tags = ["position-sizing", "risk"]
+
+[[concept]]
+id = "r-multiple"
+term = "R 倍数与期望值"
+en = "R-Multiple & Expectancy"
+summary = "把每笔交易的盈亏表示成“初始风险的几倍”，用期望值评估策略。"
+formula = "期望值 = 胜率 × 平均盈利(R) − 败率 × 平均亏损(R)"
+read = "例：胜率 40%、平均盈利 2.5R、平均亏损 1R → 0.4×2.5 − 0.6×1 = +0.4R/笔。胜率低也可以长期盈利——前提是亏损被严格控制在 1R 以内。"
+pitfall = "样本太少时的期望值没有意义；至少记录几十笔、并扣除手续费与滑点。"
+tags = ["position-sizing", "risk", "psychology"]
+
+[[concept]]
+id = "drawdown"
+term = "回撤的数学"
+en = "Drawdown Math"
+summary = "亏损越大，回本需要的涨幅越不成比例。"
+formula = "回本所需涨幅 = 1 ÷ (1 − 亏损比例) − 1"
+read = "亏 20% 需涨 25%，亏 33% 需涨 50%，亏 50% 需涨 100%。所以控制最大回撤比追求高收益更重要。"
+pitfall = "“再等等就回来了”是处置效应的典型表现——先看这个公式。"
+tags = ["risk", "psychology"]
+
+[[concept]]
+id = "stop-loss"
+term = "止损的几种放法"
+en = "Stop-Loss Methods"
+summary = "止损是“承认看错”的预先约定，位置应该由市场结构而不是你的心理承受力决定。"
+read = "常见做法：放在关键低点/支撑之下；按 ATR 倍数（如 2×ATR）；按固定百分比；时间止损（N 天没走出来就离场）。再用仓位公式反推买多少。"
+pitfall = "不要进场后才临时决定止损；也不要因为不甘心而把止损越拉越远。"
+tags = ["risk", "position-sizing", "atr"]
+
+[[concept]]
+id = "mean-vs-trend"
+term = "趋势跟随 vs 均值回归"
+en = "Trend Following vs Mean Reversion"
+summary = "两类基本思路：顺势（强者恒强）和逆势（涨多了会回落）。"
+read = "趋势策略在 ADX 高、突破有效的环境里更好；均值回归在窄幅震荡里更好。很多“指标失灵”其实是策略和环境不匹配。"
+pitfall = "同一时刻混用两种逻辑会自我矛盾：先想清楚你是哪一类。"
+tags = ["trend", "mean-reversion", "momentum"]
+
+[[concept]]
+id = "divergence"
+term = "背离"
+en = "Divergence"
+summary = "价格与指标（RSI/MACD/OBV）走势不一致：价格创新高而指标没有。"
+read = "背离提示动能在衰减，但不是反转信号本身；需要价格结构（跌破支撑、均线转向）来确认。"
+pitfall = "强趋势里背离可以连续出现多次而趋势照旧。"
+tags = ["rsi", "macd", "volume"]
+
+[[concept]]
+id = "headline-tone"
+term = "新闻标题情绪"
+en = "Headline Sentiment"
+summary = "用财经词典给标题打 −1 到 +1 的分，统计正面/中性/负面各有几条。"
+read = "本站用的是可解释的词典法：命中“beats estimates / plunges / downgrade”之类的词和短语，并处理否定。更适合看“最近消息面的整体基调”。"
+pitfall = "词典不懂语境和反讽，也无法判断消息是否已被股价提前消化。始终点开原标题自己判断；需要更高精度可换 FinBERT 之类的模型。"
+tags = ["fear-greed", "behavioral"]
+
+[[concept]]
+id = "buzz"
+term = "散户讨论热度"
+en = "Social Buzz"
+summary = "Reddit 等社区里某只股票被提及的次数和排名变化。"
+read = "热度上升说明关注度在提高；关注度飙升的同时若价格已大涨，往往已进入情绪化阶段。"
+pitfall = "热度≠方向：它既会出现在暴涨时，也会出现在暴跌时；也容易被炒作和机器人影响。"
+tags = ["behavioral", "fear-greed"]
+
+[[concept]]
+id = "pdt"
+term = "PDT 规则的变化"
+en = "Pattern Day Trader Rule"
+summary = "FINRA 已修订 Rule 4210，用“日内保证金标准”取代 PDT 认定和 25,000 美元最低净值要求。"
+read = "生效日 2026-06-04；允许券商分阶段落地，最迟 2027-10-20。新规下按实际持仓风险监控日内保证金；现有保证金规则要求的 2,000 美元最低净值仍适用。你的券商可能仍在沿用旧做法，以券商当前规则为准。"
+pitfall = "规则放宽不等于风险降低——杠杆放大亏损的速度。"
+tags = ["regulation", "day-trading", "risk"]
+link = "https://www.finra.org/rules-guidance/notices/26-10"
+
+[[concept]]
+id = "margin"
+term = "保证金与杠杆"
+en = "Margin & Leverage"
+summary = "向券商借钱买股票：赚得多，亏得也快，且可能被强制平仓。"
+read = "美国 Regulation T 的初始保证金要求通常为 50%；FINRA 规定的维持保证金最低为 25%，多数券商会设得更高。账户净值跌破维持线会被追加保证金甚至强平。"
+pitfall = "满仓加杠杆让你没有任何容错空间；波动大的标的要特别谨慎。"
+tags = ["risk", "regulation", "market-structure"]
+
+[[concept]]
+id = "opex"
+term = "期权到期日与三巫日"
+en = "Options Expiration / Triple Witching"
+summary = "标准月度期权在每月第三个周五到期；3、6、9、12 月同时有股指期货与股指期权到期，称为三巫日。"
+read = "到期周的成交量与波动常放大，个股价格有时会被“钉”在持仓量大的行权价附近；到期后这种影响消失。"
+pitfall = "“到期日效应”只是倾向，不是规律；别为此押注方向。"
+tags = ["options", "volatility", "market-structure"]
+
+[[concept]]
+id = "fomc"
+term = "FOMC 利率决议"
+en = "Federal Open Market Committee"
+summary = "美联储每年 8 次例会决定政策利率；决议声明与发布会通常在最后一天美东 14:00 起。"
+read = "关注三件事：利率是否变动、声明措辞的变化、经济预测摘要（SEP，每季度）与点阵图。会议前后波动率常上升。"
+pitfall = "预期已经定价：真正造成波动的是“与预期的差距”。"
+tags = ["macro", "credit", "volatility"]
+link = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+
+[[concept]]
+id = "tax"
+term = "美股交易中的税务要点（美国联邦规则）"
+en = "Capital Gains & Wash Sale"
+summary = "持有超过 1 年的盈利适用长期资本利得税率（通常更低）；30 天内“亏损卖出又买回”会触发洗售规则。"
+read = "洗售规则（wash sale）：在卖出亏损证券的前后各 30 天内买入“实质相同”的证券，当次亏损不能立即用来抵税，而是并入新持仓的成本。频繁短线交易要把税务成本算进策略。"
+pitfall = "具体税率与申报方式取决于你的税务居民身份和所在国家，请咨询专业税务人士——这里只是概念提示。"
+tags = ["regulation", "risk"]

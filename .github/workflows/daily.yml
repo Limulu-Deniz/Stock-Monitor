@@ -1,0 +1,109 @@
+name: 每日更新
+
+# 抓取行情 → 分析 → 生成静态站点 → 发布到 GitHub Pages，并把当天的信号快照存进 data/history.json。
+# 注意：定时任务只会在仓库的默认分支上运行。
+
+on:
+  schedule:
+    # 美股 16:00（美东）收盘 = 20:00 UTC（夏令时）或 21:00 UTC（冬令时）。
+    #   22:23 UTC：两种时间下都已收盘 1~2.5 小时，日线数据已定稿 —— 收盘后复盘
+    #   12:47 UTC：盘前简报（昨日收盘数据 + 股指期货 + 新闻 + 日历）
+    # 刻意避开整点，整点是 GitHub 定时任务最拥挤、最容易被延迟的时刻。
+    - cron: "23 22 * * 1-5"
+    - cron: "47 12 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: "用模拟数据生成（不联网；页面顶部会标注“演示数据”）"
+        type: boolean
+        default: false
+      verbose:
+        description: "输出详细日志（排查数据源问题时打开）"
+        type: boolean
+        default: false
+  push:
+    # 改了自选股、学习内容或代码，推送后自动重新生成（只对默认分支生效，见下面 build 的 if）
+    paths:
+      - config.toml
+      - content/**
+      - stockmonitor/**
+      - requirements.txt
+      - .github/workflows/daily.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # 需要把 data/history.json 提交回仓库
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      # 价格缓存：抓取失败的代码会退回到上一次成功的数据（页面上会标注“旧数据”），而不是整页缺一块
+      - name: 恢复价格缓存
+        uses: actions/cache@v6
+        with:
+          path: .cache/prices
+          key: prices-${{ github.run_id }}
+          restore-keys: |
+            prices-
+
+      - name: 生成站点
+        env:
+          DEMO: ${{ inputs.demo && '--demo' || '' }}
+          VERBOSE: ${{ inputs.verbose && '-v' || '' }}
+        run: python -m stockmonitor $VERBOSE build --write-history --out site $DEMO
+
+      - name: 保存每日快照
+        if: github.ref_name == github.event.repository.default_branch && !inputs.demo
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -z "$(git status --porcelain data/history.json)" ]; then
+            echo "快照没有变化，不需要提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.json
+          git commit -m "chore: 更新每日快照 $(date -u +%F) [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "$BRANCH" && git push origin "HEAD:$BRANCH" && exit 0
+            sleep $((i * 5))
+          done
+          echo "::warning::快照没能推送回仓库（页面不受影响，下次运行会再试）"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # 发布到 GitHub Pages
+      id-token: write   # Pages 校验发布来源
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

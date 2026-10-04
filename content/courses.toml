@@ -1,0 +1,1028 @@
+# 学习资源目录。字段：
+#   id        唯一标识
+#   title / provider / kind(course|video|article|tool|book) / url（图书可留空）
+#   tracks    挂靠的学习板块（见 tracks.toml）
+#   level     入门 | 进阶 | 高级
+#   cost      免费 | 免费旁听 | 部分付费 | 需购买
+#   lang      en | zh（页面不会翻译第三方内容；多数 YouTube 视频可开自动中文字幕）
+#   tags      知识标签（见 stockmonitor/learning.py 的 TAGS），用来和“当天行情信号”匹配
+#   why       为什么推荐（一句话）；caution 可选的注意事项
+#   verified  人工核实日期；留空表示尚未核实（每周的“链接体检”任务会检查可访问性）
+# 核实标准：只有在 2026-10-04 的检索结果里见到该确切网址并确认内容，才写日期。
+
+# ======================================================================
+#  基础必修
+# ======================================================================
+[[resource]]
+id = "khan-core-finance"
+title = "Khan Academy · 金融与资本市场（Finance and Capital Markets）"
+provider = "Khan Academy"
+kind = "course"
+url = "https://www.khanacademy.org/economics-finance-domain/core-finance"
+tracks = ["foundations", "long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+duration = "10 个单元，视频 + 练习，可自定节奏"
+tags = ["fundamentals", "portfolio", "market-structure"]
+why = "从利息、通胀、会计报表一路讲到股票债券与衍生品，零基础打底最合适。"
+verified = ""
+
+[[resource]]
+id = "khan-stocks-bonds"
+title = "Khan Academy · 股票与债券单元"
+provider = "Khan Academy"
+kind = "course"
+url = "https://www.khanacademy.org/economics-finance-domain/core-finance/stock-and-bonds"
+tracks = ["foundations", "long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["valuation", "fundamentals", "credit"]
+why = "市值、每股收益、市盈率，以及债券价格与利率、收益率曲线的关系。"
+verified = ""
+
+[[resource]]
+id = "investor-gov-intro"
+title = "SEC Investor.gov · Introduction to Investing"
+provider = "美国证监会（SEC）投资者教育办公室"
+kind = "article"
+url = "https://www.investor.gov/introduction-investing"
+tracks = ["foundations", "risk"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["regulation", "risk", "fundamentals"]
+why = "官方中立来源：投资产品、风险、如何识别欺诈。很多“荐股群”的话术在这里都有对照。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "yale-econ252"
+title = "Open Yale Courses · ECON 252 金融市场（Robert Shiller，从第 1 讲开始）"
+provider = "耶鲁大学（Open Yale Courses）"
+kind = "course"
+url = "https://oyc.yale.edu/economics/econ-252-11/lecture-1"
+tracks = ["foundations", "sentiment", "risk", "long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+duration = "每周两讲、每讲约 75 分钟（课堂录制）"
+tags = ["behavioral", "market-structure", "risk", "fundamentals"]
+why = "诺奖得主 Shiller 讲金融体系、风险管理、行为金融与泡沫，是理解“市场为什么会疯”的好起点。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "coursera-yale-fm"
+title = "Coursera · Financial Markets（Yale / Robert Shiller）"
+provider = "Coursera × 耶鲁大学"
+kind = "course"
+url = "https://www.coursera.org/learn/financial-markets-global"
+tracks = ["foundations", "sentiment"]
+level = "入门"
+cost = "免费旁听"
+lang = "en"
+tags = ["behavioral", "fundamentals", "risk"]
+why = "同一位教授的课程化版本，有作业与测验；免费旁听不发证书。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "mit-15401"
+title = "MIT OpenCourseWare · 15.401 Finance Theory I（Andrew Lo）"
+provider = "MIT 斯隆管理学院（OpenCourseWare）"
+kind = "course"
+url = "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/"
+tracks = ["foundations", "long", "options"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+duration = "每周 2 次课、每次 1.5 小时；含视频、讲义、习题与考试"
+tags = ["valuation", "portfolio", "fundamentals", "options"]
+why = "现代金融理论的系统入门：估值、分散化、风险定价、有效市场与衍生品简介。"
+caution = "偏理论、含数学，建议先看 Khan Academy 或 Shiller 的课。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-malkiel"
+title = "《漫步华尔街》（A Random Walk Down Wall Street）"
+provider = "Burton Malkiel"
+kind = "book"
+url = ""
+tracks = ["foundations", "long"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["etf", "portfolio", "behavioral"]
+why = "为什么大多数人跑不赢指数，以及怎么办——有效市场视角的经典普及读物。"
+verified = ""
+
+[[resource]]
+id = "book-schwager"
+title = "《市场奇才》系列（Market Wizards）"
+provider = "Jack Schwager"
+kind = "book"
+url = ""
+tracks = ["foundations", "risk", "day", "swing"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["psychology", "risk"]
+why = "对多位顶级交易员的访谈：风格各异，但几乎都强调风控与纪律。"
+caution = "存在幸存者偏差——看到的是成功者。"
+verified = ""
+
+# ======================================================================
+#  日内交易
+# ======================================================================
+[[resource]]
+id = "finra-intraday-margin"
+title = "FINRA · 新的日内保证金要求（Understanding the New Intraday Margin Requirements）"
+provider = "FINRA"
+kind = "article"
+url = "https://www.finra.org/investors/insights/intraday-margin-requirements"
+tracks = ["day", "risk"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["regulation", "risk", "day-trading"]
+why = "监管机构给投资者的官方解释：PDT 规则被取代后，日内交易的保证金到底怎么算。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "finra-rn-26-10"
+title = "FINRA Regulatory Notice 26-10（规则修订原文）"
+provider = "FINRA"
+kind = "article"
+url = "https://www.finra.org/rules-guidance/notices/26-10"
+tracks = ["day"]
+level = "高级"
+cost = "免费"
+lang = "en"
+tags = ["regulation", "day-trading"]
+why = "Rule 4210 修订的一手文本：生效日 2026-06-04，券商过渡期最迟到 2027-10-20。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "cxo-day-traders"
+title = "CXO Advisory · Do Day Traders Make Money?（研究摘要）"
+provider = "CXO Advisory"
+kind = "article"
+url = "https://www.cxoadvisory.com/individual-investing/do-day-traders-make-money/"
+tracks = ["day", "risk"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["risk", "day-trading", "psychology"]
+why = "汇总学术研究对“日内交易者是否赚钱”的结论——开始之前先看看证据。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "smb-capital-yt"
+title = "SMB Capital（YouTube 频道）"
+provider = "SMB Capital"
+kind = "video"
+url = "https://www.youtube.com/channel/UCg3B_joekBGJ1s_4fRjsMKA"
+tracks = ["day", "risk"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["day-trading", "psychology", "risk", "candlestick"]
+why = "纽约自营交易公司的频道：交易策略、盘面分析、交易员成长与真实交易复盘，强调过程与纪律。"
+caution = "公司同时销售付费培训；先看免费视频再决定是否付费。"
+verified = ""
+
+[[resource]]
+id = "book-douglas"
+title = "《交易心理分析》（Trading in the Zone）"
+provider = "Mark Douglas"
+kind = "book"
+url = ""
+tracks = ["day", "risk", "swing"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["psychology", "risk"]
+why = "把每笔交易当成概率游戏：接受不确定性，是日内交易者最难的一课。"
+verified = ""
+
+[[resource]]
+id = "book-elder"
+title = "《以交易为生》（Come Into My Trading Room / Trading for a Living）"
+provider = "Alexander Elder"
+kind = "book"
+url = ""
+tracks = ["day", "swing", "risk"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["risk", "position-sizing", "technical-analysis", "psychology"]
+why = "三重滤网（多周期共振）与“2% 法则、6% 法则”这类具体的风控框架。"
+verified = ""
+
+# ======================================================================
+#  技术分析通用（日内 + 短线共用）
+# ======================================================================
+[[resource]]
+id = "chartschool"
+title = "StockCharts ChartSchool（免费技术分析百科）"
+provider = "StockCharts"
+kind = "article"
+url = "https://chartschool.stockcharts.com/"
+tracks = ["swing", "day", "foundations"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["technical-analysis", "moving-average", "candlestick", "volume", "breakout"]
+why = "最系统的免费指标与图表形态文档：公式、读法、局限都写得清楚。"
+verified = ""
+
+[[resource]]
+id = "chartschool-indicators"
+title = "ChartSchool · 技术指标与叠加指标目录"
+provider = "StockCharts"
+kind = "article"
+url = "https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays"
+tracks = ["swing", "day"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["rsi", "macd", "bollinger", "atr", "adx", "moving-average", "volume"]
+why = "本站用到的 RSI、MACD、布林带、ATR、ADX 都能在这里找到权威解释。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "ibkr-traders-academy"
+title = "IBKR Campus · Traders' Academy（免费短视频课程 + 讲义 + 测验）"
+provider = "Interactive Brokers"
+kind = "course"
+url = "https://www.interactivebrokers.com/campus/trading-lessons/ibkr-campus-education-and-tutorials/"
+tracks = ["swing", "day", "options", "foundations"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["technical-analysis", "options", "fundamentals", "market-structure"]
+why = "覆盖基本面、技术分析、期权、保证金等；对客户与非客户都免费。"
+caution = "券商教育内容，会涉及其平台与产品；以学习概念为主。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-murphy"
+title = "《金融市场技术分析》（Technical Analysis of the Financial Markets）"
+provider = "John J. Murphy"
+kind = "book"
+url = ""
+tracks = ["swing", "day"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["technical-analysis", "trend", "moving-average"]
+why = "技术分析的“教科书”：趋势、形态、指标、量价、跨市场分析一应俱全。"
+verified = ""
+
+# ======================================================================
+#  短线 / 波段
+# ======================================================================
+[[resource]]
+id = "book-minervini"
+title = "《股票魔法师》（Trade Like a Stock Market Wizard）"
+provider = "Mark Minervini"
+kind = "book"
+url = ""
+tracks = ["swing"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["trend-template", "breakout", "position-sizing", "relative-strength"]
+why = "SEPA 方法论的来源：趋势模板、VCP 形态、入场点与风控；本站的“趋势模板”清单就取自它。"
+caution = "作者的业绩以美国大赛为证，但方法对资金规模和执行纪律要求很高。"
+verified = ""
+
+[[resource]]
+id = "book-weinstein"
+title = "《笑傲牛熊》（Secrets for Profiting in Bull and Bear Markets）"
+provider = "Stan Weinstein"
+kind = "book"
+url = ""
+tracks = ["swing", "long"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["stage", "moving-average", "relative-strength"]
+why = "四阶段分析（筑底/上升/筑顶/下降）与 30 周均线——本站“阶段”判断的出处。"
+verified = ""
+
+[[resource]]
+id = "book-oneil"
+title = "《笑傲股市》（How to Make Money in Stocks）"
+provider = "William J. O'Neil"
+kind = "book"
+url = ""
+tracks = ["swing", "long"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["breakout", "fundamentals", "relative-strength", "volume"]
+why = "CAN SLIM 选股法：用业绩增长、领涨强度、机构认同和大盘方向一起筛选。"
+verified = ""
+
+[[resource]]
+id = "book-bulkowski"
+title = "《图表形态百科》（Encyclopedia of Chart Patterns）"
+provider = "Thomas Bulkowski"
+kind = "book"
+url = ""
+tracks = ["swing"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["breakout", "technical-analysis", "candlestick"]
+why = "对各类图表形态做了大量统计：成功率、平均涨幅、失败率——少有的“量化看形态”。"
+verified = ""
+
+[[resource]]
+id = "book-aronson"
+title = "《循证技术分析》（Evidence-Based Technical Analysis）"
+provider = "David Aronson"
+kind = "book"
+url = ""
+tracks = ["swing", "quant"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["backtest", "technical-analysis"]
+why = "用统计学视角检验技术规则，讲清“数据挖掘偏差”——学技术分析之前，先学怎么怀疑它。"
+verified = ""
+
+# ======================================================================
+#  长线 · 价值与指数投资
+# ======================================================================
+[[resource]]
+id = "damodaran-site"
+title = "Aswath Damodaran · 免费估值与公司金融课程（NYU Stern）"
+provider = "纽约大学斯特恩商学院"
+kind = "course"
+url = "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm"
+tracks = ["long", "foundations"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+duration = "每学期完整录制，课件、课后材料公开；每门课有 YouTube 播放列表"
+tags = ["valuation", "fundamentals"]
+why = "“估值教父”本人的课：现金流折现、相对估值、叙事与数字的结合，讲得透且持续更新。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "bogleheads-philosophy"
+title = "Bogleheads® 投资哲学"
+provider = "Bogleheads Wiki"
+kind = "article"
+url = "https://www.bogleheads.org/wiki/Bogleheads%C2%AE_investment_philosophy"
+tracks = ["long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["etf", "portfolio", "psychology"]
+why = "低成本、广泛分散、长期持有——指数投资者的“说明书”。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "bogleheads-three-fund"
+title = "Bogleheads® · 三基金组合（Three-fund portfolio）"
+provider = "Bogleheads Wiki"
+kind = "article"
+url = "https://www.bogleheads.org/wiki/Three-fund_portfolio"
+tracks = ["long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["etf", "portfolio"]
+why = "用美股、国际股、债券三只基金搭起一个够用的组合，并说明如何选择与再平衡。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "berkshire-letters"
+title = "巴菲特致股东信（Berkshire Hathaway Shareholder Letters）"
+provider = "Berkshire Hathaway"
+kind = "article"
+url = "https://www.berkshirehathaway.com/letters/letters.html"
+tracks = ["long"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["valuation", "psychology", "fundamentals"]
+why = "几十年的商业判断与资本配置思路，一手材料，读起来比大多数“巴菲特选股法”文章可靠。"
+verified = ""
+
+[[resource]]
+id = "marks-memos"
+title = "Howard Marks 备忘录精选（Oaktree · The Best of…）"
+provider = "Oaktree Capital"
+kind = "article"
+url = "https://www.oaktreecapital.com/insights/memo/the-best-of"
+tracks = ["long", "risk", "sentiment"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["risk", "psychology", "behavioral", "valuation"]
+why = "关于周期、风险和钟摆式的市场情绪——“我们不知道要去哪，但应该知道现在在哪”。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "benfelix-yt"
+title = "Ben Felix · Common Sense Investing（YouTube）"
+provider = "PWL Capital · Ben Felix"
+kind = "video"
+url = "https://www.youtube.com/@BenFelixCSI"
+tracks = ["long", "foundations", "sentiment"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["etf", "portfolio", "behavioral"]
+why = "证据导向的投资视频，常直接引用学术论文：费用、因子、常见行为错误。"
+verified = ""
+
+[[resource]]
+id = "plainbagel-yt"
+title = "The Plain Bagel（YouTube）"
+provider = "The Plain Bagel"
+kind = "video"
+url = "https://www.youtube.com/@ThePlainBagel"
+tracks = ["foundations", "long"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["fundamentals", "etf", "psychology"]
+why = "用平实的语言解释投资概念，也常拆解流行的投资谣言。"
+verified = ""
+
+[[resource]]
+id = "mit-15433"
+title = "MIT OpenCourseWare · 15.433 Investments（讲义与作业）"
+provider = "MIT 斯隆管理学院（OpenCourseWare）"
+kind = "course"
+url = "https://ocw.mit.edu/courses/15-433-investments-spring-2003/"
+tracks = ["long", "sentiment", "quant"]
+level = "高级"
+cost = "免费"
+lang = "en"
+duration = "23 讲讲义、5 次小组作业（以讲义与作业为主）"
+tags = ["portfolio", "valuation", "behavioral", "backtest"]
+why = "组合理论、CAPM/APT、市场有效性、业绩评估与行为金融简介，偏研究生水平。"
+caution = "2003 年的课程，市场结构已变；重在方法而非具体数据。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-graham"
+title = "《聪明的投资者》（The Intelligent Investor）"
+provider = "Benjamin Graham"
+kind = "book"
+url = ""
+tracks = ["long", "risk"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["valuation", "psychology", "risk"]
+why = "“市场先生”与“安全边际”的出处，价值投资的思想起点。"
+verified = ""
+
+[[resource]]
+id = "book-fisher"
+title = "《怎样选择成长股》（Common Stocks and Uncommon Profits）"
+provider = "Philip Fisher"
+kind = "book"
+url = ""
+tracks = ["long"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["fundamentals", "valuation"]
+why = "用“闲聊法”和 15 个问题评估企业质量，与格雷厄姆的数字视角互补。"
+verified = ""
+
+[[resource]]
+id = "book-bogle"
+title = "《指数基金投资小常识》（The Little Book of Common Sense Investing）"
+provider = "John C. Bogle"
+kind = "book"
+url = ""
+tracks = ["long"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["etf", "portfolio"]
+why = "指数基金之父亲述：成本如何一点点吃掉你的长期回报。"
+verified = ""
+
+[[resource]]
+id = "book-marks"
+title = "《投资最重要的事》（The Most Important Thing）"
+provider = "Howard Marks"
+kind = "book"
+url = ""
+tracks = ["long", "risk", "sentiment"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["risk", "psychology", "valuation"]
+why = "二十条投资常识：第二层思维、风险的本质、周期与逆向。"
+verified = ""
+
+[[resource]]
+id = "book-lynch"
+title = "《彼得·林奇的成功投资》（One Up on Wall Street）"
+provider = "Peter Lynch"
+kind = "book"
+url = ""
+tracks = ["long"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["fundamentals", "valuation"]
+why = "普通投资者如何从生活里发现好公司，并用简单指标做初筛。"
+verified = ""
+
+# ======================================================================
+#  期权
+# ======================================================================
+[[resource]]
+id = "oic"
+title = "OIC · OptionsEducation.org（课程、网络研讨会、播客、计算器）"
+provider = "期权行业委员会（OIC，OCC 旗下）"
+kind = "course"
+url = "https://www.optionseducation.org/"
+tracks = ["options"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["options", "volatility", "risk"]
+why = "清算机构 OCC 出品的免费期权教育：基础概念、策略构建器、希腊字母与风险披露。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "oic-strategy-guide"
+title = "OIC · 期权策略速查（Options Strategies Quick Guide）"
+provider = "OIC"
+kind = "article"
+url = "https://www.optionseducation.org/landingpages-options-strategy-quick-guide"
+tracks = ["options"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["options", "risk"]
+why = "一页看清各策略的最大盈亏、盈亏平衡点和适用行情。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "occ-investor-ed"
+title = "OCC · Investor Education"
+provider = "Options Clearing Corporation"
+kind = "article"
+url = "https://www.theocc.com/Company-Information/Investor-Education"
+tracks = ["options", "risk"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["options", "regulation", "risk"]
+why = "期权清算机构自己的投资者教育入口，风险披露文件的起点。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "khan-derivatives"
+title = "Khan Academy · 期权、互换、期货等衍生品单元"
+provider = "Khan Academy"
+kind = "course"
+url = "https://www.khanacademy.org/economics-finance-domain/core-finance/derivative-securities"
+tracks = ["options", "foundations"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["options", "fundamentals"]
+why = "先用最白的话把看涨/看跌、盈亏图、期货与互换讲明白。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "tastylive-yt"
+title = "tastylive（YouTube）"
+provider = "tastylive"
+kind = "video"
+url = "https://www.youtube.com/@tastyliveshow"
+tracks = ["options", "day"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["options", "volatility", "risk"]
+why = "以期权策略为主的财经节目与教程：卖方策略、波动率、仓位管理的讨论很多。"
+caution = "内容偏向主动交易与卖出期权；务必先算清最大亏损，并留意杠杆风险。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-mcmillan"
+title = "《麦克米伦谈期权》（Options as a Strategic Investment）"
+provider = "Lawrence G. McMillan"
+kind = "book"
+url = ""
+tracks = ["options"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["options", "risk"]
+why = "期权策略的百科全书式参考书。"
+verified = ""
+
+[[resource]]
+id = "book-natenberg"
+title = "《期权波动率与定价》（Option Volatility and Pricing）"
+provider = "Sheldon Natenberg"
+kind = "book"
+url = ""
+tracks = ["options"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["options", "volatility"]
+why = "做市商视角：波动率、希腊字母与风险管理。"
+verified = ""
+
+# ======================================================================
+#  风控与心理
+# ======================================================================
+[[resource]]
+id = "book-tharp"
+title = "《通向财务自由之路》（Trade Your Way to Financial Freedom）"
+provider = "Van K. Tharp"
+kind = "book"
+url = ""
+tracks = ["risk", "swing", "day"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["position-sizing", "risk", "psychology"]
+why = "R 倍数、期望值与仓位策略的系统讲解：同一套入场规则，仓位决定生死。"
+verified = ""
+
+[[resource]]
+id = "book-kahneman"
+title = "《思考，快与慢》（Thinking, Fast and Slow）"
+provider = "Daniel Kahneman"
+kind = "book"
+url = ""
+tracks = ["risk", "sentiment"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["behavioral", "psychology"]
+why = "损失厌恶、锚定、过度自信……理解自己在交易里为何总犯同样的错。"
+verified = ""
+
+[[resource]]
+id = "book-housel"
+title = "《金钱心理学》（The Psychology of Money）"
+provider = "Morgan Housel"
+kind = "book"
+url = ""
+tracks = ["risk", "long"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["psychology", "behavioral"]
+why = "短篇故事体：为什么行为比知识更决定投资结果。"
+verified = ""
+
+[[resource]]
+id = "book-taleb"
+title = "《随机漫步的傻瓜》（Fooled by Randomness）"
+provider = "Nassim Nicholas Taleb"
+kind = "book"
+url = ""
+tracks = ["risk"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["risk", "psychology", "behavioral"]
+why = "运气与能力的区分，尾部风险与幸存者偏差。"
+verified = ""
+
+# ======================================================================
+#  情绪与行为金融（对应本站情绪面）
+# ======================================================================
+[[resource]]
+id = "cnn-fg-explainer"
+title = "CNN · 恐惧与贪婪指数是什么、怎么算（7 个分项）"
+provider = "CNN Business"
+kind = "article"
+url = "https://edition.cnn.com/2025/04/07/business/what-is-cnn-fear-and-greed-index"
+tracks = ["sentiment"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["fear-greed", "vix", "breadth", "credit"]
+why = "本站“恐惧与贪婪指数”的方法蓝本：7 个分项各自换算为 0–100 并等权平均。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "cnn-fg-live"
+title = "CNN · 恐惧与贪婪指数（官方实时页面）"
+provider = "CNN Business"
+kind = "tool"
+url = "https://edition.cnn.com/markets/fear-and-greed"
+tracks = ["sentiment"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["fear-greed"]
+why = "拿它和本站自算的指数对照：方法相近但样本不同，读数不会完全一样。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "aaii-survey"
+title = "AAII 投资者情绪调查（每周四发布）"
+provider = "美国个人投资者协会（AAII）"
+kind = "tool"
+url = "https://www.aaii.com/sentimentsurvey"
+tracks = ["sentiment"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["fear-greed", "behavioral"]
+why = "自 1987 年持续的看多/看空/中性调查，经典的反向情绪指标：散户极度悲观时往往接近底部区域，但不是精确择时。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "cboe-vix"
+title = "Cboe · VIX 指数与相关产品说明"
+provider = "Cboe"
+kind = "article"
+url = "https://www.cboe.com/tradable-products/vix"
+tracks = ["sentiment", "options"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["vix", "volatility", "options"]
+why = "VIX 是什么、怎么用、相关期货期权的入口，官方一手资料。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "cboe-vix-method"
+title = "Cboe · VIX 指数计算方法（Mathematics Methodology，PDF）"
+provider = "Cboe"
+kind = "article"
+url = "https://cdn.cboe.com/api/global/us_indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf"
+tracks = ["sentiment", "quant", "options"]
+level = "高级"
+cost = "免费"
+lang = "en"
+tags = ["vix", "volatility", "options"]
+why = "想知道“30 天隐含波动率”到底怎么由期权价格算出来，就看这份。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "marks-temperature"
+title = "Howard Marks · Taking the Temperature（市场温度）"
+provider = "Oaktree Capital"
+kind = "article"
+url = "https://www.oaktreecapital.com/insights/memo/taking-the-temperature"
+tracks = ["sentiment", "risk"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["fear-greed", "risk", "psychology"]
+why = "不预测，只“量体温”：怎么判断市场处于乐观还是悲观的哪一端，并据此调整风险。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-shiller-ie"
+title = "《非理性繁荣》（Irrational Exuberance）"
+provider = "Robert J. Shiller"
+kind = "book"
+url = ""
+tracks = ["sentiment", "long"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["behavioral", "valuation", "fear-greed"]
+why = "泡沫的心理与结构因素，以及用周期调整市盈率（CAPE）看估值。"
+verified = ""
+
+[[resource]]
+id = "book-thaler"
+title = "《“错误”的行为》（Misbehaving）"
+provider = "Richard H. Thaler"
+kind = "book"
+url = ""
+tracks = ["sentiment", "risk"]
+level = "入门"
+cost = "需购买"
+lang = "en"
+tags = ["behavioral", "psychology"]
+why = "行为经济学如何一步步挑战“理性人”假设，故事性强。"
+verified = ""
+
+[[resource]]
+id = "book-kindleberger"
+title = "《疯狂、惊恐和崩溃》（Manias, Panics, and Crashes）"
+provider = "Charles P. Kindleberger"
+kind = "book"
+url = ""
+tracks = ["sentiment", "macro"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["behavioral", "credit", "macro"]
+why = "几百年金融危机的共同模板：位移—繁荣—亢奋—恐慌。"
+verified = ""
+
+# ======================================================================
+#  量化与回测
+# ======================================================================
+[[resource]]
+id = "mit-18s096"
+title = "MIT OpenCourseWare · 18.S096 金融中的数学（视频讲座）"
+provider = "MIT 数学系（OpenCourseWare）"
+kind = "course"
+url = "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+tracks = ["quant", "options"]
+level = "高级"
+cost = "免费"
+lang = "en"
+duration = "含视频讲座、讲义与作业"
+tags = ["backtest", "portfolio", "options", "volatility"]
+why = "教授与业界嘉宾共同讲授：金融数学基础与真实问题，例如组合、风险、期权定价。"
+caution = "需要概率统计与线性代数基础。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "gatech-ml4t"
+title = "Georgia Tech · Machine Learning for Trading（Tucker Balch）"
+provider = "乔治亚理工学院"
+kind = "course"
+url = "https://quantsoftware.gatech.edu/Machine_Learning_for_Trading_Course"
+tracks = ["quant"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+duration = "三个小课程：Python 处理金融数据 → 计算投资 → 交易中的机器学习算法"
+tags = ["backtest", "portfolio", "momentum"]
+why = "从数据处理、组合优化到机器学习策略，一条龙地学“怎么把想法做成能回测的代码”。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "quantconnect-bootcamp"
+title = "QuantConnect · Boot Camp 101：美股量化（Python）"
+provider = "QuantConnect"
+kind = "course"
+url = "https://www.quantconnect.com/learning/course/1/Boot-Camp-101-US-Equities"
+tracks = ["quant", "swing"]
+level = "入门"
+cost = "免费"
+lang = "en"
+duration = "12 节，代码 + 视频"
+tags = ["backtest", "momentum"]
+why = "在线写策略、回测、再到实盘部署的最短路径，不用自己搭环境。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-chan"
+title = "《量化交易》（Quantitative Trading）"
+provider = "Ernest P. Chan"
+kind = "book"
+url = ""
+tracks = ["quant"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["backtest", "risk"]
+why = "个人量化的实用入门：回测陷阱、均值回归与动量、风险管理。"
+verified = ""
+
+[[resource]]
+id = "book-lopezdeprado"
+title = "《金融机器学习进阶》（Advances in Financial Machine Learning）"
+provider = "Marcos López de Prado"
+kind = "book"
+url = ""
+tracks = ["quant"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["backtest"]
+why = "为什么金融数据让常规机器学习失效，以及如何做出可信的回测。"
+verified = ""
+
+[[resource]]
+id = "this-repo-indicators"
+title = "本项目 stockmonitor/indicators.py（指标的参考实现与测试）"
+provider = "本仓库"
+kind = "tool"
+url = ""
+tracks = ["quant", "swing"]
+level = "进阶"
+cost = "免费"
+lang = "zh"
+tags = ["rsi", "macd", "bollinger", "atr", "adx", "backtest"]
+why = "每个指标都有公式说明，并与 `ta` 库做了独立交叉验证——可以拿来对照你在看盘软件里的读数。"
+verified = ""
+
+# ======================================================================
+#  宏观与板块轮动
+# ======================================================================
+[[resource]]
+id = "dalio-machine"
+title = "Ray Dalio · How the Economic Machine Works（30 分钟动画）"
+provider = "Bridgewater / Ray Dalio"
+kind = "video"
+url = "https://www.youtube.com/watch?v=PHe0bXAIuk0"
+tracks = ["macro", "foundations"]
+level = "入门"
+cost = "免费"
+lang = "en"
+duration = "约 30 分钟"
+tags = ["macro", "credit"]
+why = "用交易、信用与债务周期三个概念解释经济如何运转，宏观入门的首选。"
+verified = ""
+
+[[resource]]
+id = "fomc-calendar"
+title = "美联储 · FOMC 会议日程与纪要"
+provider = "美联储（Federal Reserve）"
+kind = "tool"
+url = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+tracks = ["macro"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["macro", "credit"]
+why = "每年 8 次例会的日期、声明、纪要与经济预测摘要（SEP）——利率路径的一手来源。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "fred"
+title = "FRED · 美联储圣路易斯分行经济数据库"
+provider = "St. Louis Fed"
+kind = "tool"
+url = "https://fred.stlouisfed.org/"
+tracks = ["macro", "quant"]
+level = "进阶"
+cost = "免费"
+lang = "en"
+tags = ["macro", "credit"]
+why = "收益率、信用利差、通胀、就业……本站用到的利率与信用读数都来自这里，可下载 CSV。"
+verified = ""
+
+[[resource]]
+id = "khan-current-economics"
+title = "Khan Academy · 当代经济（Current economics）"
+provider = "Khan Academy"
+kind = "course"
+url = "https://www.khanacademy.org/economics-finance-domain/core-finance/current-economics"
+tracks = ["macro"]
+level = "入门"
+cost = "免费"
+lang = "en"
+tags = ["macro"]
+why = "货币、银行、央行与利率的基本框架。"
+verified = "2026-10-04"
+
+[[resource]]
+id = "book-dalio-debt"
+title = "《债务危机》（Principles for Navigating Big Debt Crises）"
+provider = "Ray Dalio"
+kind = "book"
+url = ""
+tracks = ["macro"]
+level = "进阶"
+cost = "需购买"
+lang = "en"
+tags = ["macro", "credit"]
+why = "对多次债务危机的模板化总结（作者网站上有免费 PDF）。"
+verified = ""
+
+[[resource]]
+id = "book-reinhart"
+title = "《这次不一样》（This Time Is Different）"
+provider = "Carmen Reinhart & Kenneth Rogoff"
+kind = "book"
+url = ""
+tracks = ["macro", "sentiment"]
+level = "高级"
+cost = "需购买"
+lang = "en"
+tags = ["macro", "credit", "behavioral"]
+why = "八百年金融危机的数据：每次都有人说“这次不一样”。"
+verified = ""
+
+# ======================================================================
+#  课程平台目录
+# ======================================================================
+[[resource]]
+id = "edx-trading"
+title = "edX · 交易类课程目录（多数课程可免费旁听）"
+provider = "edX"
+kind = "course"
+url = "https://www.edx.org/learn/trading"
+tracks = ["foundations", "swing", "long"]
+level = "入门"
+cost = "免费旁听"
+lang = "en"
+tags = ["fundamentals", "technical-analysis"]
+why = "课程平台的主题聚合页，课程会更替；挑选时看授课机构与大纲，证书需付费。"
+caution = "这是目录页而不是单门课程，质量参差，请先看大纲。"
+verified = "2026-10-04"

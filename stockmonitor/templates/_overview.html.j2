@@ -1,0 +1,187 @@
+{% import "_macros.html.j2" as m %}
+{% set fg = sent.fear_greed %}
+<section class="tab" id="overview" aria-label="总览">
+<div class="grid">
+
+  {# ---------- 恐惧与贪婪（本页唯一的 hero 数字） ---------- #}
+  <article class="card span-8" aria-labelledby="fg-h">
+    <div class="head"><h2 id="fg-h">恐惧与贪婪指数 {{ m.info('fear-greed', '恐惧与贪婪指数') }}</h2>
+      <span class="sub2">本站自算 · 0 = 极度恐惧，100 = 极度贪婪</span></div>
+    {% if fg.available %}
+      <div class="fg-top">
+        <div class="hero">{{ fg.score|round(0)|int }}</div>
+        <div class="fg-label">{{ fg.label }}</div>
+        <div class="fg-prev">
+          <span>昨日 <b>{{ fg.prev['1d']|score0 }}</b></span><span>一周前 <b>{{ fg.prev['1w']|score0 }}</b></span>
+          <span>一月前 <b>{{ fg.prev['1m']|score0 }}</b></span><span>一年前 <b>{{ fg.prev['1y']|score0 }}</b></span>
+          <span class="muted">截至 {{ fg.asof }}</span>
+        </div>
+      </div>
+      {{ fg.score|meter(fg.label)|safe }}
+      {% if sent.cnn %}
+      <p class="cnnbox">CNN 官方读数：<b>{{ sent.cnn.score|round(0)|int }}（{{ sent.cnn.label }}）</b>。
+        两者方法相近但样本不同（CNN 用全市场数据与期权比），读数有差异很正常，更值得看的是方向是否一致。</p>
+      {% else %}
+      <p class="cnnbox muted">未能获取 CNN 官方读数对照（接口为非官方、可能失效），不影响本站自算指数。</p>
+      {% endif %}
+      {{ fg|fg_chart|safe }}
+      <details class="tableview"><summary>表格视图（最近 15 个交易日）</summary>
+        <table class="simple"><thead><tr><th>日期</th><th class="r">指数</th></tr></thead><tbody>
+        {% for i in range(fg.history.dates|length - 1, [fg.history.dates|length - 16, -1]|max, -1) %}
+          {% if fg.history.score[i] is not none %}<tr><td>{{ fg.history.dates[i] }}</td><td class="r num">{{ fg.history.score[i]|round(1) }}</td></tr>{% endif %}
+        {% endfor %}</tbody></table>
+      </details>
+      <h3 style="margin-top:16px">六个分项（各自换算成“过去一年的百分位”，等权平均；{{ fg.n_components }}/6 项可用）</h3>
+      <div class="comps">
+        {% for c in fg.components %}
+        <div class="comp">
+          <div class="ch"><span>{{ c.name }}</span>{% if c.available %}<b class="num">{{ c.score|round(0)|int }} · {{ c.label }}</b>{% else %}<b class="muted">不可用</b>{% endif %}</div>
+          {% if c.available %}{{ m.sbar(c.score) }}{% endif %}
+          <p class="cd">{{ c.detail }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="note" style="margin-top:10px">样本池：{{ fg.universe.n }} 只股票（你的自选股 + 行业 ETF + 约 30 只大盘股）；其中 {{ fg.universe.pct_above_50|score0 }}% 站上 50 日线、{{ fg.universe.pct_above_200|score0 }}% 站上 200 日线；创 52 周新高 {{ fg.universe.n_hi }} 只、新低 {{ fg.universe.n_lo }} 只。</p>
+    {% else %}
+      <p class="empty">恐惧与贪婪指数暂时无法计算：{{ fg.why }}</p>
+    {% endif %}
+  </article>
+
+  {# ---------- 市场环境 + VIX ---------- #}
+  <div class="span-4 stack">
+    {% set rg = market.regime %}
+    <article class="card" aria-labelledby="rg-h">
+      <div class="head"><h2 id="rg-h">市场环境 {{ m.info('regime', '市场环境') }}</h2></div>
+      {% if rg.ok %}
+        <div class="regime {{ rg.key }}">{{ rg.label }}</div>
+        <p class="note">{{ rg.advice }}<br><span class="muted">（SEPA 框架里的示例参数，用来学习“环境决定仓位”的思路，不是对你个人的建议）</span></p>
+        <ul class="checks">
+          {% for c in rg.checks %}<li><span class="{{ 'ok' if c.ok else 'no' }}" aria-label="{{ '通过' if c.ok else '未通过' }}">{{ '✓' if c.ok else '✗' }}</span><span>{{ c.text }}</span><span class="muted num">{{ c.value }}</span></li>{% endfor %}
+        </ul>
+      {% else %}<p class="empty">{{ rg.why or '数据不足' }}</p>{% endif %}
+    </article>
+
+    {% set vx = market.vix %}
+    <article class="card" aria-labelledby="vx-h">
+      <div class="head"><h2 id="vx-h">VIX 波动率 {{ m.info('vix', 'VIX') }}</h2></div>
+      {% if vx.ok %}
+        <div style="display:flex;justify-content:space-between;align-items:end;gap:12px">
+          <div><div class="bigscore">{{ vx.level|price }}</div>
+            <span class="d neutral" title="VIX 上升 = 市场恐慌升温，这里不用涨跌色以免暗示好坏"><i aria-hidden="true">{{ vx.chg|arrow }}</i>{{ vx.chg|signed }}</span>
+            <span class="chip">{{ vx.zone.label }}</span></div>
+          {{ vx.spark|spark(w=110, h=38, neutral=true)|safe }}
+        </div>
+        <dl class="kv" style="margin-top:10px">
+          <dt>近一年分位</dt><dd>{{ vx.pctile_1y|score0 }}%</dd>
+          {% if vx.vs_sma50 is not none %}<dt>较 50 日均线</dt><dd>{{ vx.vs_sma50|pct(1) }}</dd>{% endif %}
+          {% if vx.term %}<dt>期限结构 {{ m.info('vix-term', 'VIX 期限结构') }}</dt><dd>{{ vx.term.state }}</dd>
+          <dt>VIX / VIX3M</dt><dd>{{ vx.term.ratio }}</dd>{% endif %}
+        </dl>
+      {% else %}<p class="empty">暂无 VIX 数据。</p>{% endif %}
+    </article>
+  </div>
+
+  {# ---------- 行情卡片 ---------- #}
+  <article class="card span-12" aria-labelledby="tl-h">
+    <div class="head"><h2 id="tl-h">指数 · 期货 · 宏观</h2><span class="sub2">涨跌为相对上一根日线；期货与加密货币接近 24 小时交易</span></div>
+    <div class="tilegroup"><h3>美股指数</h3><div class="tiles">{% for t in market.indices %}{{ m.tile(t) }}{% endfor %}</div></div>
+    {% if market.futures %}<div class="tilegroup"><h3>股指期货（盘前方向参考）</h3><div class="tiles">{% for t in market.futures %}{{ m.tile(t) }}{% endfor %}</div></div>{% endif %}
+    {% if market.macro %}<div class="tilegroup"><h3>利率 · 美元 · 商品 · 加密</h3><div class="tiles">{% for t in market.macro %}{{ m.tile(t) }}{% endfor %}</div></div>{% endif %}
+  </article>
+
+  {# ---------- 板块 ---------- #}
+  <article class="card span-7" aria-labelledby="sc-h">
+    <div class="head"><h2 id="sc-h">行业板块强弱 {{ m.info('breadth', '市场广度') }}</h2></div>
+    <div class="periods" role="group" aria-label="统计周期">
+      <button type="button" class="chip" data-p="1d" aria-pressed="false">1 日</button>
+      <button type="button" class="chip" data-p="5d" aria-pressed="false">5 日</button>
+      <button type="button" class="chip" data-p="1m" aria-pressed="true">1 月</button>
+      <button type="button" class="chip" data-p="3m" aria-pressed="false">3 月</button>
+      <span class="note">右侧：是否站上 50 / 200 日线</span>
+    </div>
+    <div class="secbars" data-period="1m">
+      {% for p in ['1d','5d','1m','3m'] %}
+      {% set rows = market.sectors|selectattr('ok')|selectattr('ret.' ~ p, 'ne', none)|sort(attribute='ret.' ~ p, reverse=true)|list %}
+      {% set mx = rows|map(attribute='ret.' ~ p)|map('abs')|max|default(0.01) %}
+      <div class="p{{ p }}">
+        {% for s in rows %}
+        <div class="srow"><span class="lab" title="{{ s.symbol }}">{{ s.name }}</span>{{ m.pbar(s.ret[p], mx) }}
+          <span class="d {{ s.ret[p]|dirc }}"><i aria-hidden="true">{{ s.ret[p]|arrow }}</i>{{ s.ret[p]|pct(1) }}</span>
+          <span class="trend" title="站上 50 日线 / 200 日线">{{ '50✓' if s.above50 else '50✗' }} {{ '200✓' if s.above200 else '200✗' }}</span></div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  {# ---------- 利率与信用 ---------- #}
+  <article class="card span-5" aria-labelledby="rt-h">
+    <div class="head"><h2 id="rt-h">利率与信用 {{ m.info('credit-spread', '信用利差') }}</h2><span class="sub2">FRED，通常滞后 1 个交易日</span></div>
+    {% if market.rates %}
+    <table class="simple"><thead><tr><th>指标</th><th class="r">最新</th><th class="r">5 日变化</th><th class="r">21 日变化</th></tr></thead><tbody>
+      {% for r in market.rates %}<tr><td>{{ r.name }}<br><span class="muted" style="font-size:11.5px">{{ r.asof }}</span></td><td class="r num">{{ r.value|price(2) }}%</td>
+        <td class="r num">{{ r.chg_5|signed(2) }}</td><td class="r num">{{ r.chg_21|signed(2) }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="note" style="margin-top:8px">利差走阔通常意味着避险升温；收益率与利差的“好坏”取决于背景，所以这里不上涨跌色。</p>
+    {% else %}<p class="empty">暂无 FRED 数据。</p>{% endif %}
+  </article>
+
+  {# ---------- 新闻 + 热度 + 日历 ---------- #}
+  <article class="card span-7" aria-labelledby="nw-h">
+    <div class="head"><h2 id="nw-h">大盘新闻标题 {{ m.info('headline-tone', '新闻标题情绪') }}</h2>
+      <span class="sub2">词典法打分，仅供参考，请点开原文判断</span></div>
+    {% set nt = sent.news.market %}
+    {% if nt.n %}
+      <div class="note">大盘标题基调：<b>{{ nt.label }}</b>（正面 {{ nt.pos }} · 中性 {{ nt.neu }} · 负面 {{ nt.neg }}）<div style="margin-top:6px">{{ m.tone_bar(nt) }}</div></div>
+      <ul class="news" style="margin-top:10px">{% for h in sent.news.market_items %}{{ m.headline(h) }}{% endfor %}</ul>
+    {% else %}<p class="empty">暂无大盘新闻标题（数据源未返回或已关闭）。</p>{% endif %}
+  </article>
+
+  <div class="span-5 stack">
+    <article class="card" aria-labelledby="cal-h">
+      <div class="head"><h2 id="cal-h">接下来 45 天</h2></div>
+      <ul class="callist">
+        {% for e in cal.events %}
+        <li><span class="num">{{ e.date[5:] }}<br><span class="muted" style="font-size:11.5px">{{ e.days }} 天后</span></span>
+          <span><b>{{ e.label }}</b>{% if e.note %}<br><span class="note">{{ e.note }}</span>{% endif %}</span></li>
+        {% else %}<li class="empty">近期没有登记的事件。</li>{% endfor %}
+      </ul>
+      <p class="note">FOMC 日程来自<a href="{{ cal.fomc_url }}" target="_blank" rel="noopener noreferrer">美联储官网</a>（已核对 2026 年）；财报日历请用券商或财经网站查询。</p>
+    </article>
+
+    {% if sent.buzz.available %}
+    <article class="card" aria-labelledby="bz-h">
+      <div class="head"><h2 id="bz-h">Reddit 讨论热度 {{ m.info('buzz', '散户热度') }}</h2><span class="sub2">关注度，不代表方向</span></div>
+      <table class="simple"><thead><tr><th>#</th><th>代码</th><th class="r">提及</th><th class="r">24h 排名变化</th></tr></thead><tbody>
+        {% for b in sent.buzz.top %}<tr><td class="num">{{ b.rank }}</td><td><b>{{ b.ticker }}</b> <span class="muted">{{ b.name[:18] }}</span></td><td class="r num">{{ b.mentions }}</td>
+          <td class="r num">{% if b.rank_24h_ago is not none %}{{ (b.rank_24h_ago - b.rank)|signed(0) }}{% else %}新上榜{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+    </article>
+    {% endif %}
+  </div>
+
+  {# ---------- 今日一课 ---------- #}
+  <article class="card span-12" aria-labelledby="ls-h">
+    {% set dl = lrn.daily %}
+    <div class="head"><h2 id="ls-h">今日一课：把今天的行情变成知识</h2><a href="#learn" data-go="learn" class="note">打开学习中心 →</a></div>
+    <div class="twocol">
+      <div class="lesson">
+        <h3>{{ dl.concept.term }} <span class="en">{{ dl.concept.en }}</span></h3>
+        <p class="why"><b>为什么今天学它：</b>{{ dl.reason }}</p>
+        <p class="lead">{{ dl.concept.summary }}</p>
+        <dl class="kv2">
+          {% if dl.concept.formula %}<dt>公式</dt><dd><code>{{ dl.concept.formula }}</code></dd>{% endif %}
+          <dt>怎么读</dt><dd>{{ dl.concept.read }}</dd>
+          <dt>常见误区</dt><dd>{{ dl.concept.pitfall }}</dd>
+          {% if dl.resource %}<dt>延伸</dt><dd><a href="{{ dl.resource.url }}" target="_blank" rel="noopener noreferrer">{{ dl.resource.title }}</a>（{{ dl.resource.provider }} · {{ dl.resource.cost }}）</dd>{% endif %}
+        </dl>
+      </div>
+      <div class="rec">
+        <h3>按今天信号挑出的学习内容</h3>
+        {% for r in lrn.recommend %}{{ m.res_card(r, matched=true) }}{% endfor %}
+        <p class="empty" id="rec-empty" hidden>推荐的内容你都学完了，真棒！去学习中心挑选下一个板块吧。</p>
+      </div>
+    </div>
+  </article>
+</div>
+</section>

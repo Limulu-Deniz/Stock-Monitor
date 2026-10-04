@@ -1,0 +1,75 @@
+{% import "_macros.html.j2" as m %}
+<section class="tab" id="learn" aria-label="学习中心" hidden>
+
+  <article class="card" style="margin-top:16px" aria-labelledby="lh">
+    <div class="head"><h2 id="lh">学习中心：按交易风格分板块，边盯盘边学</h2>
+      <div class="prog"><span>已学 <b id="prog-total">0 / 0</b></span><div class="meterbar"><i id="prog-bar"></i></div></div></div>
+    <p class="note">每个板块给出“入门 → 进阶 → 高级”的学习路径，资源来自名校公开课（MIT、Yale、NYU Stern、Georgia Tech）、课程平台（Coursera、edX、Khan Academy、QuantConnect）、
+      监管与交易所官方教育（SEC、FINRA、OCC、Cboe、美联储）以及 YouTube 频道和经典书籍。勾选“已学”会保存在你的浏览器里，可导出备份。
+      <b>标有“✓ 已核实”</b>的链接在整理时核对过；其余的由定期的“链接体检”任务检查。</p>
+    <div class="btnrow">
+      <button type="button" class="btn" id="lp-export">导出学习进度</button>
+      <a class="btn" href="#glossary" style="text-decoration:none">概念速查 ↓</a>
+      <label class="btn" style="cursor:pointer">导入学习进度<input type="file" id="lp-import-file" accept="application/json" hidden></label>
+    </div>
+  </article>
+
+  <h2 class="sec">选择学习板块</h2>
+  <div class="tracks" role="group" aria-label="学习板块" style="margin-top:10px">
+    {% for t in lrn.paths %}
+    <button type="button" class="track" data-track="{{ t.id }}" aria-pressed="false">
+      <span class="ic" aria-hidden="true">{{ t.icon }}</span><h3>{{ t.name }}</h3><p>{{ t.tagline }}</p>
+      <p><span class="chip">{{ t.horizon }}</span> <span class="chip">难度：{{ t.difficulty }}</span></p>
+      <div class="meterbar"><i></i></div><p class="note"><span class="pcount">0 / {{ t.count }}</span> 已学</p>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="filters" id="learn-filters" style="margin-top:18px">
+    <div class="chips" id="learn-kinds" role="group" aria-label="资源类型">
+      <button type="button" class="chip on" data-v="" aria-pressed="true">全部类型</button>
+      <button type="button" class="chip" data-v="course" aria-pressed="false">课程</button>
+      <button type="button" class="chip" data-v="video" aria-pressed="false">视频</button>
+      <button type="button" class="chip" data-v="article" aria-pressed="false">文章</button>
+      <button type="button" class="chip" data-v="tool" aria-pressed="false">工具</button>
+      <button type="button" class="chip" data-v="book" aria-pressed="false">书</button>
+    </div>
+    <label><input type="checkbox" id="learn-free"> 只看免费</label>
+    <input type="search" id="learn-q" placeholder="搜索标题、机构、知识点" aria-label="搜索学习资源">
+  </div>
+
+  {% for t in lrn.paths %}
+  <div class="path" data-track="{{ t.id }}" hidden>
+    <div class="pathhead">
+      <h2>{{ t.icon }} {{ t.name }} <span class="muted" style="font-weight:400;font-size:14px">· {{ t.tagline }}</span></h2>
+      <p style="margin-top:6px">{{ t.blurb }}</p>
+      <p class="note"><b>你会学到：</b>{{ t.learn|join('；') }}</p>
+      {% if t.reality %}<div class="callout"><b>现实检验：</b>{{ t.reality }}</div>{% endif %}
+      {% if t.rules %}<div class="callout rule"><b>规则提示：</b>{{ t.rules }}</div>{% endif %}
+    </div>
+    {% for st in t.stages %}
+    <div class="stage"><h3>{{ {'入门':'第一步 · 入门','进阶':'第二步 · 进阶','高级':'第三步 · 高级与实战'}[st.level] }}</h3>
+      {% for r in st['items'] %}{{ m.res_card(r) }}{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+
+  <h2 class="sec" id="glossary">概念速查（页面上的 ⓘ 就链接到这里）</h2>
+  <div class="filters"><input type="search" id="gloss-q" placeholder="搜索概念，例如 RSI、突破、VIX" aria-label="搜索概念"></div>
+  <div class="glossary">
+    {% for c in lrn.concepts %}
+    <article class="concept" id="concept-{{ c.id }}" data-text="{{ (c.term ~ ' ' ~ c.en ~ ' ' ~ c.summary ~ ' ' ~ (c.tags|map(attribute='name')|join(' ')))|lower }}">
+      <h3>{{ c.term }} <span class="en">{{ c.en }}</span></h3>
+      <p>{{ c.summary }}</p>
+      <dl>
+        {% if c.formula %}<dt>公式</dt><dd><code>{{ c.formula }}</code></dd>{% endif %}
+        <dt>怎么读</dt><dd>{{ c.read }}</dd>
+        <dt>常见误区</dt><dd>{{ c.pitfall }}</dd>
+        {% if c.link %}<dt>延伸阅读</dt><dd><a href="{{ c.link }}" target="_blank" rel="noopener noreferrer">{{ c.link|replace('https://','')|truncate(48) }}</a></dd>{% endif %}
+      </dl>
+      <div class="meta">{% for t in c.tags %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
+    </article>
+    {% endfor %}
+  </div>
+</section>

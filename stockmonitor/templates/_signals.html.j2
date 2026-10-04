@@ -1,0 +1,60 @@
+{% import "_macros.html.j2" as m %}
+<section class="tab" id="signals" aria-label="信号" hidden>
+<div class="grid">
+
+  <article class="card span-12" aria-labelledby="ev-h">
+    <div class="head"><h2 id="ev-h">今日事件 · 自选股 {{ m.info('breakout', '突破') }}</h2>
+      <span class="sub2">●●● 重要 · ●●○ 值得看 · ●○○ 背景信息；点代码看详情，点标签学概念</span></div>
+    {% if sig.by_symbol %}
+    <ul class="sgl">
+      {% for g in sig.by_symbol %}
+      <li>
+        <div class="who"><button type="button" class="chip" data-open="{{ g.symbol|sid }}" title="打开 {{ g.name }} 详情">{{ g.symbol }}</button>
+          <span class="d {{ g.chg_pct|dirc }}"><i aria-hidden="true">{{ g.chg_pct|arrow }}</i>{{ g.chg_pct|pct(1) }}</span>
+          <span class="muted nm">{{ g.name }}</span></div>
+        <ul class="what">
+          {% for e in g.events %}
+          <li><span class="dots" title="重要性 {{ e.sev }}/3" aria-label="重要性 {{ e.sev }}/3">{{ '●' * e.sev }}{{ '○' * (3 - e.sev) }}</span>
+            <span>{{ e.text }}</span>
+            <span class="evs">{% for t in e.tags %}{% if tag_concept.get(t) %}<button type="button" class="chip" data-concept="{{ tag_concept[t] }}">{{ tag_names.get(t, t) }}</button>{% endif %}{% endfor %}</span></li>
+          {% endfor %}
+        </ul>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">今天自选股没有触发任何事件。</p>{% endif %}
+  </article>
+
+  <article class="card span-6" aria-labelledby="mv-h">
+    <div class="head"><h2 id="mv-h">自选股涨跌榜</h2></div>
+    <div class="twocol">
+      <div><h3>领涨</h3><ul class="plain">{% for x in sig.movers.up %}<li><button type="button" class="chip" data-open="{{ x.symbol|sid }}">{{ x.symbol }}</button> {{ x.name }} {{ m.delta(x.chg_pct) }}</li>{% else %}<li class="muted">无上涨品种</li>{% endfor %}</ul></div>
+      <div><h3>领跌</h3><ul class="plain">{% for x in sig.movers.down %}<li><button type="button" class="chip" data-open="{{ x.symbol|sid }}">{{ x.symbol }}</button> {{ x.name }} {{ m.delta(x.chg_pct) }}</li>{% else %}<li class="muted">无下跌品种</li>{% endfor %}</ul></div>
+    </div>
+  </article>
+
+  <article class="card span-6" aria-labelledby="ch-h">
+    <div class="head"><h2 id="ch-h">信号变化（对比上一交易日）</h2></div>
+    {% if changes.prev_asof %}
+      <p class="note">上一份快照：{{ changes.prev_asof }}</p>
+      {% if changes.flips %}<h3 style="margin-top:6px">短线方向翻转</h3>
+        <ul class="plain">{% for f in changes.flips %}<li><button type="button" class="chip" data-open="{{ f.symbol|sid }}">{{ f.symbol }}</button> {{ f.text }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">没有股票翻转短线方向。</p>{% endif %}
+      {% if changes.streaks %}<h3 style="margin-top:10px">连续同向 ≥ 3 个交易日</h3>
+        <ul class="plain">{% for f in changes.streaks %}<li><button type="button" class="chip" data-open="{{ f.symbol|sid }}">{{ f.symbol }}</button> {{ f.text }}</li>{% endfor %}</ul>{% endif %}
+    {% else %}
+      <p class="empty">这是第一份快照，还没有可对比的历史。定时任务每个交易日会存一份，明天起这里就会显示信号的走强、走弱与翻转。</p>
+    {% endif %}
+  </article>
+
+  <article class="card span-12" aria-labelledby="ls2-h">
+    <div class="head"><h2 id="ls2-h">按条件筛选</h2><span class="sub2">同一只股票可能出现在多个清单里</span></div>
+    <div class="lists">
+      {% for key, title in sig.list_titles.items() %}
+      <div><h3>{{ title }}（{{ sig.lists[key]|length }}）</h3>
+        <ul>{% for x in sig.lists[key] %}<li><button type="button" class="chip" data-open="{{ x.symbol|sid }}">{{ x.symbol }}</button> <span class="muted">{{ x.detail }}</span></li>{% else %}<li class="muted">—</li>{% endfor %}</ul></div>
+      {% endfor %}
+    </div>
+  </article>
+</div>
+</section>
