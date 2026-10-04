@@ -135,6 +135,10 @@ def test_digest_markdown_has_all_sections(rep):
     for needle in ("# 我的美股监控台", "演示数据", "市场环境", "恐惧与贪婪", "VIX", "自选股异动", "今日一课", "仅供学习研究"):
         assert needle in md, needle
     assert md.endswith("\n")
+    # 恐惧与贪婪的对比读数取整显示（不要出现 33.6 这样的小数）
+    import re
+    line = next(ln for ln in md.splitlines() if "恐惧与贪婪" in ln)
+    assert not re.search(r"\d+\.\d+", line.split("｜")[1] if "｜" in line else line), line
 
 
 def test_signals_are_grouped_by_symbol_with_most_important_first(rep):

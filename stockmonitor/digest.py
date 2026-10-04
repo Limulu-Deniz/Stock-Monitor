@@ -22,8 +22,10 @@ def render_digest(report: dict[str, Any]) -> str:
         lines.append(f"- **市场环境**：{regime['label']}（{regime['passed']}/{regime['total']} 项检查通过）")
     if fg.get("available"):
         prev = fg["prev"]
-        lines.append(f"- **恐惧与贪婪**：{fg['score']:.0f}（{fg['label']}）｜昨日 {prev['1d'] if prev['1d'] is not None else '—'}、"
-                     f"一周前 {prev['1w'] if prev['1w'] is not None else '—'}、一月前 {prev['1m'] if prev['1m'] is not None else '—'}")
+        def n0(x: float | None) -> str:
+            return "—" if x is None else f"{x:.0f}"
+        lines.append(f"- **恐惧与贪婪**：{fg['score']:.0f}（{fg['label']}）｜昨日 {n0(prev['1d'])}、"
+                     f"一周前 {n0(prev['1w'])}、一月前 {n0(prev['1m'])}")
     cnn = report["sentiment"].get("cnn")
     if cnn:
         lines.append(f"- **CNN 官方对照**：{cnn['score']:.0f}（{cnn['label']}）")
