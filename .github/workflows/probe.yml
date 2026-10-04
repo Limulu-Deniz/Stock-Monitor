@@ -1,0 +1,37 @@
+name: 数据源探测（临时）
+
+# 一次性的排查工作流：看看 GitHub 运行器能不能访问各个数据源（FRED 整站在运行器上超时）。
+# 排查完就会删除。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 逐个探测（15 秒超时，每个只请求一次）
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+          probe() {
+            local name="$1" url="$2"; shift 2
+            local out code t size
+            out=$(mktemp)
+            read -r code t size < <(curl -sS -m 15 -L -A "$UA" "$@" -o "$out" -w "%{http_code} %{time_total} %{size_download}\n" "$url" 2>&1 || echo "ERR 15 0")
+            printf '%-34s HTTP %-4s %6ss %8sB\n' "$name" "$code" "$t" "$size"
+            head -c 240 "$out" | tr '\n' ' ' | sed 's/^/      > /'; echo
+          }
+          probe "FRED graph csv (DGS10)"       "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+          probe "FRED data txt (DGS10)"        "https://fred.stlouisfed.org/data/DGS10.txt"
+          probe "FRED api (no key, expect 400)" "https://api.stlouisfed.org/fred/series/observations?series_id=DGS10&file_type=json"
+          probe "Treasury yield curve CSV"     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"
+          probe "Treasury yield curve XML"     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202610"
+          probe "Yahoo chart ^TNX"             "https://query1.finance.yahoo.com/v8/finance/chart/%5ETNX?range=5d&interval=1d"
+          probe "Yahoo RSS (AAPL)"             "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL&region=US&lang=en-US"
+          probe "Google News RSS"              "https://news.google.com/rss/search?q=AAPL+stock&hl=en-US&gl=US&ceid=US:en"
+          probe "CNN fear&greed"               "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/2026-10-02" -H "Referer: https://edition.cnn.com/markets/fear-and-greed" -H "Origin: https://edition.cnn.com"
+          probe "ApeWisdom"                    "https://apewisdom.io/api/v1.0/filter/all-stocks/page/1"
