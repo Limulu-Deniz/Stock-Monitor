@@ -1,0 +1,434 @@
+{
+ "checked": "2026-10-04T09:02:13.022385+00:00",
+ "results": {
+  "https://cdn.cboe.com/api/global/us_indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf": {
+   "ids": [
+    "cboe-vix-method"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://chartschool.stockcharts.com/": {
+   "ids": [
+    "chartschool"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays": {
+   "ids": [
+    "chartschool-indicators"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://edition.cnn.com/2025/04/07/business/what-is-cnn-fear-and-greed-index": {
+   "ids": [
+    "cnn-fg-explainer",
+    "concept:fear-greed"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://edition.cnn.com/markets/fear-and-greed": {
+   "ids": [
+    "cnn-fg-live"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Average_directional_movement_index": {
+   "ids": [
+    "concept:adx"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Average_true_range": {
+   "ids": [
+    "concept:atr"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Bollinger_Bands": {
+   "ids": [
+    "concept:bollinger"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Candlestick_chart": {
+   "ids": [
+    "concept:candles"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/MACD": {
+   "ids": [
+    "concept:macd"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Moving_average": {
+   "ids": [
+    "concept:sma",
+    "concept:ema",
+    "concept:golden-cross"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/On-balance_volume": {
+   "ids": [
+    "concept:obv"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Pivot_point_(technical_analysis)": {
+   "ids": [
+    "concept:pivot"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Relative_strength_index": {
+   "ids": [
+    "concept:rsi"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Stochastic_oscillator": {
+   "ids": [
+    "concept:stochastic"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/Support_and_resistance": {
+   "ids": [
+    "concept:support-resistance"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://en.wikipedia.org/wiki/VIX": {
+   "ids": [
+    "concept:vix"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://fred.stlouisfed.org/": {
+   "ids": [
+    "fred"
+   ],
+   "note": "网络错误：ReadTimeout（已重试 1 次）",
+   "state": "error",
+   "status": null
+  },
+  "https://fred.stlouisfed.org/series/BAMLH0A0HYM2": {
+   "ids": [
+    "concept:credit-spread"
+   ],
+   "note": "网络错误：ReadTimeout（已重试 1 次）",
+   "state": "error",
+   "status": null
+  },
+  "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/": {
+   "ids": [
+    "mit-15401"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://ocw.mit.edu/courses/15-433-investments-spring-2003/": {
+   "ids": [
+    "mit-15433"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/": {
+   "ids": [
+    "mit-18s096"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://oyc.yale.edu/economics/econ-252-11/lecture-1": {
+   "ids": [
+    "yale-econ252"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm": {
+   "ids": [
+    "damodaran-site"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://quantsoftware.gatech.edu/Machine_Learning_for_Trading_Course": {
+   "ids": [
+    "gatech-ml4t"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.aaii.com/sentimentsurvey": {
+   "ids": [
+    "aaii-survey"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.berkshirehathaway.com/letters/letters.html": {
+   "ids": [
+    "berkshire-letters"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.bogleheads.org/wiki/Bogleheads%C2%AE_investment_philosophy": {
+   "ids": [
+    "bogleheads-philosophy"
+   ],
+   "note": "HTTP 403",
+   "state": "blocked",
+   "status": 403
+  },
+  "https://www.bogleheads.org/wiki/Three-fund_portfolio": {
+   "ids": [
+    "bogleheads-three-fund"
+   ],
+   "note": "HTTP 403",
+   "state": "blocked",
+   "status": 403
+  },
+  "https://www.cboe.com/tradable-products/vix": {
+   "ids": [
+    "cboe-vix"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.coursera.org/learn/financial-markets-global": {
+   "ids": [
+    "coursera-yale-fm"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.cxoadvisory.com/individual-investing/do-day-traders-make-money/": {
+   "ids": [
+    "cxo-day-traders"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.edx.org/learn/trading": {
+   "ids": [
+    "edx-trading"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm": {
+   "ids": [
+    "fomc-calendar",
+    "concept:fomc"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.finra.org/investors/insights/intraday-margin-requirements": {
+   "ids": [
+    "finra-intraday-margin"
+   ],
+   "note": "HTTP 403",
+   "state": "blocked",
+   "status": 403
+  },
+  "https://www.finra.org/rules-guidance/notices/26-10": {
+   "ids": [
+    "finra-rn-26-10",
+    "concept:pdt"
+   ],
+   "note": "HTTP 403",
+   "state": "blocked",
+   "status": 403
+  },
+  "https://www.interactivebrokers.com/campus/trading-lessons/ibkr-campus-education-and-tutorials/": {
+   "ids": [
+    "ibkr-traders-academy"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.investor.gov/introduction-investing": {
+   "ids": [
+    "investor-gov-intro"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.khanacademy.org/economics-finance-domain/core-finance": {
+   "ids": [
+    "khan-core-finance"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.khanacademy.org/economics-finance-domain/core-finance/current-economics": {
+   "ids": [
+    "khan-current-economics"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.khanacademy.org/economics-finance-domain/core-finance/derivative-securities": {
+   "ids": [
+    "khan-derivatives"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.khanacademy.org/economics-finance-domain/core-finance/stock-and-bonds": {
+   "ids": [
+    "khan-stocks-bonds"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.oaktreecapital.com/insights/memo/taking-the-temperature": {
+   "ids": [
+    "marks-temperature"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.oaktreecapital.com/insights/memo/the-best-of": {
+   "ids": [
+    "marks-memos"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.optionseducation.org/": {
+   "ids": [
+    "oic"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.optionseducation.org/landingpages-options-strategy-quick-guide": {
+   "ids": [
+    "oic-strategy-guide"
+   ],
+   "note": "HTTP 404",
+   "state": "dead",
+   "status": 404
+  },
+  "https://www.quantconnect.com/learning/course/1/Boot-Camp-101-US-Equities": {
+   "ids": [
+    "quantconnect-bootcamp"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.theocc.com/Company-Information/Investor-Education": {
+   "ids": [
+    "occ-investor-ed"
+   ],
+   "note": "HTTP 403",
+   "state": "blocked",
+   "status": 403
+  },
+  "https://www.youtube.com/@BenFelixCSI": {
+   "ids": [
+    "benfelix-yt"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.youtube.com/@ThePlainBagel": {
+   "ids": [
+    "plainbagel-yt"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.youtube.com/@tastyliveshow": {
+   "ids": [
+    "tastylive-yt"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.youtube.com/channel/UCg3B_joekBGJ1s_4fRjsMKA": {
+   "ids": [
+    "smb-capital-yt"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.youtube.com/watch?v=PHe0bXAIuk0": {
+   "ids": [
+    "dalio-machine"
+   ],
+   "note": "",
+   "state": "ok",
+   "status": 200
+  }
+ }
+}
