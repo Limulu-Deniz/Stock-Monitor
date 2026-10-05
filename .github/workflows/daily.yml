@@ -11,6 +11,9 @@ on:
     # 刻意避开整点，整点是 GitHub 定时任务最拥挤、最容易被延迟的时刻。
     - cron: "23 22 * * 1-5"
     - cron: "47 12 * * 1-5"
+    #   盘中每小时重建一次（13:07~21:07 UTC 覆盖夏令时和冬令时的整个交易时段）：刷新评分、指标、新闻和图表。
+    #   价格本身不靠它——页面打开后每十几秒自己向 /api/quote 取最新价（见 README“实时行情”）
+    - cron: "7 13-21 * * 1-5"
   workflow_dispatch:
     inputs:
       demo:
@@ -120,6 +123,7 @@ jobs:
           # 在仓库之外的临时目录里部署：这样 Vercel CLI 读不到 git 信息（提交作者不是你的账号会被它拦下并一直等待）
           dir="$RUNNER_TEMP/vercel-site"
           rm -rf "$dir" && mkdir -p "$dir" && cp -r site/. "$dir"/ && cp deploy/vercel.json "$dir"/vercel.json
+          mkdir -p "$dir/api" && cp deploy/api/quote.js "$dir/api/quote.js"     # 只复制函数本身，不要把测试文件当成函数部署
           cd "$dir"
           url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "已部署到 Vercel：$url"

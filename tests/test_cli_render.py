@@ -273,3 +273,24 @@ def test_a_lesson_body_cannot_inject_markup(tmp_path):
     assert cli.main(args) == 0
     html = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
     assert "<script>alert(7)</script>" not in html and "&lt;script&gt;alert(7)&lt;/script&gt;" in html
+
+
+def test_live_quote_hooks_are_in_the_page_and_the_function_ships_with_deploy(demo_site, cfg):
+    html = (demo_site / "index.html").read_text(encoding="utf-8")
+    assert 'id="live-status"' in html and 'data-live="points"' in html and 'data-sym="^VIX"' in html
+    assert html.count('class="num lv-px"') == len(cfg.watchlist)                    # 每只自选股的价格都能被实时刷新
+    assert 'data-sym="SPY"' in html and 'data-sym="^TNX"' not in html               # 收益率卡片的单位不同，不参与实时刷新
+    assert "/api/quote" in html
+    assert (ROOT / "deploy" / "api" / "quote.js").exists()
+    import json as _json
+    rule = _json.loads((ROOT / "deploy" / "vercel.json").read_text(encoding="utf-8"))["headers"][0]["source"]
+    assert "api/" in rule and rule.startswith("/((?!")                               # 全站缓存头不能盖住 /api 自己的缓存策略
+
+
+def test_open_market_snapshots_are_not_written_to_history(tmp_path, monkeypatch, cfg):
+    fake_live(monkeypatch, cfg, now=datetime(2026, 10, 5, 15, 0, tzinfo=timezone.utc))      # 周一 11:00 美东 = 盘中
+    args = build_args(tmp_path, "--write-history")
+    args[args.index("--now") + 1] = "2026-10-05T15:00:00+00:00"
+    assert cli.main(args) == 0 and not (tmp_path / "hist.json").exists()
+    args[args.index("--now") + 1] = "2026-10-05T22:30:00+00:00"                              # 收盘后：写入
+    assert cli.main(args) == 0 and (tmp_path / "hist.json").exists()

@@ -21,7 +21,7 @@
 
 {% macro tile(t) -%}
 {%- if t.ok -%}
-<div class="tile" title="{{ t.symbol }} · 截至 {{ t.asof }}{{ '（缓存数据）' if t.stale else '' }}">
+<div class="tile"{% if t.kind != 'yield' %} data-sym="{{ t.symbol }}"{% endif %} title="{{ t.symbol }} · 截至 {{ t.asof }}{{ '（缓存数据）' if t.stale else '' }}">
   <span class="lab">{{ t.name }}{% if t.stale %} <span class="muted">（旧数据）</span>{% endif %}</span>
   <span class="val num">{% if t.kind == 'yield' %}{{ t.last|price(2) }}%{% else %}{{ t.last|price }}{% endif %}</span>
   {{ t.spark|spark(w=64, h=24)|safe }}

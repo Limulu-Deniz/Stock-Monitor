@@ -40,7 +40,7 @@
             data-rsi="{{ it.ind.rsi if it.ind.rsi is not none else '' }}" tabindex="0" aria-label="{{ it.name }} {{ it.symbol }}，打开详情">
           <td class="c-sym"><span class="sym">{{ it.symbol }}<small>{{ it.name }}{% if it.stale %} · 旧数据{% endif %}</small></span>
             {% if it.style %}<span class="chip" title="你在配置里标注的主要玩法">{{ {'day':'日内','swing':'波段','long':'长线'}[it.style] }}</span>{% endif %}</td>
-          <td class="c-px r"><span class="num">{{ it.price.close|price(2 if it.price.close >= 10 else 3) }}</span><br>{{ m.delta(it.price.chg_pct) }}</td>
+          <td class="c-px r"><span class="num lv-px" data-nd="{{ 2 if it.price.close >= 10 else 3 }}">{{ it.price.close|price(2 if it.price.close >= 10 else 3) }}</span><br><span class="lv-chg">{{ m.delta(it.price.chg_pct) }}</span><small class="lv-ext muted" hidden></small></td>
           <td class="c-5d r">{{ m.delta(it.price.ret['5d'], 1) }}</td>
           <td class="c-trend"><span class="chip">{{ it.trend.label }}</span><span class="stg" title="{{ it.trend.stage_label }}">{% if it.trend.stage %}阶段 {{ it.trend.stage }}{% endif %}</span></td>
           <td class="c-day">{{ m.score_chip(sc.day, '日内') }}{% if it.changes and it.changes.delta and it.changes.delta.d is not none %}<span class="delta-s">较昨日 {{ it.changes.delta.d|signed(0) }}</span>{% endif %}</td>

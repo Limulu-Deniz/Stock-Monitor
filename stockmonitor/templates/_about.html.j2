@@ -40,6 +40,7 @@
   <article class="card span-12">
     <h2>数据来源与可靠性</h2>
     <table class="simple"><thead><tr><th>数据</th><th>来源</th><th>说明</th></tr></thead><tbody>
+      <tr><td>盘中最新价（部署在 Vercel 时）</td><td>Yahoo Finance 免费接口，经本站的 /api/quote 转取</td><td>每隔约 15 秒刷新价格与涨跌幅，通常接近实时但没有任何保证；评分和图表仍基于上一次生成的页面。</td></tr>
       <tr><td>日线行情（股票、ETF、指数、期货、加密）</td><td>Yahoo Finance chart 接口（非官方）</td><td>未复权收盘价（含拆股调整，不含分红调整）；接口无承诺、可能限流，失败时用缓存并在页面标注“旧数据”。</td></tr>
       <tr><td>利率</td><td>美国财政部日收益率曲线（官方 CSV）</td><td>10 年期、2 年期收益率及 10Y−2Y 利差；通常滞后 1 个交易日。</td></tr>
       <tr><td>高收益债信用利差</td><td>FRED（美联储圣路易斯分行）</td><td>FRED 网站在 GitHub 的服务器上经常连不上，需要在仓库里配置免费的 <code>FRED_API_KEY</code> 才能稳定获取；取不到时，“垃圾债需求”分项改用 HYG 对 IEF 的表现估算。FRED 只提供滚动 3 年。</td></tr>

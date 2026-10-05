@@ -599,6 +599,90 @@
   showTrack(defaultTrack);
   refreshProgress();
 
+  /* ---------- 准实时行情：每隔十几秒向本站的 /api/quote 取一次价，刷新价格与涨跌幅 ---------- */
+  var live = { fails: 0, timer: null, running: false, lastOk: 0 };
+  function liveRoots() {
+    var roots = [];
+    $$('#wl-table tbody tr[data-sym]:not(.off)').forEach(function (r) { roots.push({ sym: r.dataset.sym, kind: 'row', el: r }); });
+    $$('.tile[data-sym]').forEach(function (t) { roots.push({ sym: t.dataset.sym, kind: 'tile', el: t }); });
+    $$('[data-live="points"][data-sym]').forEach(function (a) { roots.push({ sym: a.dataset.sym, kind: 'points', el: a }); });
+    return roots;
+  }
+  function setDelta(node, v, text) {
+    if (!node) return;
+    var cls = v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'), arrow = v > 0 ? '▲' : (v < 0 ? '▼' : '•');
+    var keep = node.classList.contains('neutral');
+    node.className = 'd ' + (keep ? 'neutral' : cls);
+    node.textContent = '';
+    var i = el('i', '', arrow); i.setAttribute('aria-hidden', 'true');
+    node.appendChild(i); node.appendChild(doc.createTextNode(text));
+  }
+  function flash(node, up) {
+    if (!node) return;
+    node.classList.remove('tick-up', 'tick-down'); void node.offsetWidth;
+    node.classList.add(up ? 'tick-up' : 'tick-down');
+  }
+  function signed(v, nd, suffix) { return (v > 0 ? '+' : (v < 0 ? '−' : '')) + fmt(Math.abs(v), nd) + (suffix || ''); }
+  function applyQuote(r, q) {
+    if (!q || !q.ok || q.price === null) return;
+    var pct = q.pct, nd = 2;
+    if (r.kind === 'row') {
+      var px = $('.lv-px', r.el); nd = +(px && px.dataset.nd) || 2;
+      var before = px ? px.textContent : '', after = fmt(q.price, nd);
+      if (px && before !== after) { px.textContent = after; flash(px, pct >= 0); }
+      if (pct !== null) { setDelta($('.lv-chg .d', r.el), pct, signed(pct, 2, '%')); r.el.dataset.chg = String(pct / 100); }
+      var ext = $('.lv-ext', r.el);
+      if (ext) {
+        if (q.ext !== undefined && q.ext !== null) { ext.hidden = false; ext.textContent = (q.state === 'pre' ? '盘前 ' : '盘后 ') + fmt(q.ext, nd) + ' (' + signed(q.extPct, 2, '%') + ')'; }
+        else ext.hidden = true;
+      }
+    } else if (r.kind === 'tile') {
+      var val = $('.val', r.el), a = fmt(q.price, 2);
+      if (val && val.textContent !== a) { val.textContent = a; flash(val, pct >= 0); }
+      if (pct !== null) setDelta($('.d', r.el), pct, signed(pct, 2, '%'));
+    } else if (r.kind === 'points') {
+      var big = $('.bigscore', r.el); a = fmt(q.price, 2);
+      if (big && big.textContent !== a) { big.textContent = a; flash(big, q.price >= (q.prev || 0)); }
+      if (q.chg !== null) setDelta($('.d', r.el), q.chg, signed(q.chg, 2));
+    }
+  }
+  function liveStatus(kind, text, tip) {
+    var p = $('#live-status'); if (!p) return;
+    p.className = 'pill live ' + kind; $('span', p).textContent = text; if (tip) p.title = tip;
+  }
+  function clock(d) { return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function liveTick() {
+    if (live.running) return; live.running = true;
+    var roots = liveRoots(), syms = [], seen = {};
+    roots.forEach(function (r) { if (!seen[r.sym]) { seen[r.sym] = 1; syms.push(r.sym); } });
+    var chunks = []; for (var i = 0; i < syms.length; i += 40) chunks.push(syms.slice(i, i + 40));
+    Promise.all(chunks.map(function (c) {
+      return fetch('/api/quote?s=' + encodeURIComponent(c.join(',')), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+      });
+    })).then(function (parts) {
+      var quotes = {}, active = false, okN = 0;
+      parts.forEach(function (p) { Object.keys(p.quotes || {}).forEach(function (k) { quotes[k] = p.quotes[k]; }); });
+      roots.forEach(function (r) { var q = quotes[r.sym]; if (q && q.ok) { okN++; applyQuote(r, q); if (q.state !== 'closed') active = true; } });
+      if (!okN) throw new Error('没有任何代码返回数据');
+      live.fails = 0; live.lastOk = Date.now();
+      var spy = quotes.SPY, st = spy && spy.state;
+      var label = active ? (st === 'pre' ? '盘前 · 实时' : (st === 'post' ? '盘后 · 实时' : '实时')) : '休市 · 最新价';
+      liveStatus(active ? 'on' : 'idle', label + ' ' + clock(new Date()), '价格与涨跌幅来自 Yahoo 免费接口，通常接近实时但没有任何保证；评分、指标和图表基于上一次生成的页面。');
+      live.running = false; liveSchedule(active ? 15000 : 300000);
+    }).catch(function (err) {
+      live.running = false; live.fails++;
+      // 连续失败（例如离线、直接打开了下载的文件、没部署 /api）就停下，页面保持快照数据
+      if (live.fails >= 3) { liveStatus('off', '快照数据', '实时行情暂不可用（' + err.message + '），显示的是页面生成时的数据。'); return; }
+      liveStatus('err', '实时重试中…', String(err.message)); liveSchedule(10000 * live.fails);
+    });
+  }
+  function liveSchedule(ms) { clearTimeout(live.timer); live.timer = setTimeout(function () { if (!doc.hidden) liveTick(); else liveSchedule(5000); }, ms); }
+  if (location.protocol.indexOf('http') === 0 && liveRoots().length) {
+    liveTick();
+    doc.addEventListener('visibilitychange', function () { if (!doc.hidden && Date.now() - live.lastOk > 20000 && !live.running && live.fails < 3) { clearTimeout(live.timer); liveTick(); } });
+  }
+
   /* ---------- 启动 ---------- */
   goHash(location.hash.slice(1), false);
   window.addEventListener('resize', function () { clearTimeout(window.__rt); window.__rt = setTimeout(redrawAllCharts, 120); });

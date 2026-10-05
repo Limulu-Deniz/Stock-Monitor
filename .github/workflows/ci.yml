@@ -33,5 +33,8 @@ jobs:
       - name: 单元测试
         run: python -m pytest
 
+      - name: 实时行情函数的测试（Node）
+        run: node --test deploy/api/quote.test.js
+
       - name: 演示模式冒烟测试（不联网，整条流水线跑一遍）
         run: python -m stockmonitor build --demo --out "$RUNNER_TEMP/site" && test -s "$RUNNER_TEMP/site/index.html"

@@ -385,3 +385,15 @@ button.chip.kind-les { cursor:pointer; }
 .rdone { margin:14px 0 4px; }
 .rdone .btn[aria-pressed="true"] { background:var(--ink); color:var(--surface); }
 @media (max-width:560px) { .reader { font-size:14.5px; } .reader h2 { font-size:19px; } }
+
+/* ============ 准实时行情 ============ */
+#live-status.off i { background:var(--muted); }
+#live-status.on i { background:var(--good); animation:livepulse 2s ease-in-out infinite; }
+#live-status.idle i { background:var(--s1); }
+#live-status.err i { background:var(--warn); }
+@keyframes livepulse { 50% { opacity:.35; } }
+.tick-up { animation:tickup .9s ease-out; } .tick-down { animation:tickdn .9s ease-out; }
+@keyframes tickup { from { background:color-mix(in srgb, var(--up) 28%, transparent); } to { background:transparent; } }
+@keyframes tickdn { from { background:color-mix(in srgb, var(--down) 28%, transparent); } to { background:transparent; } }
+.lv-ext { display:block; font-size:11px; }
+@media (prefers-reduced-motion:reduce) { .tick-up, .tick-down, #live-status.on i { animation:none; } }

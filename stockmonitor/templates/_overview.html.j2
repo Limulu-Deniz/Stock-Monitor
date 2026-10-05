@@ -62,7 +62,7 @@
     </article>
 
     {% set vx = market.vix %}
-    <article class="card" aria-labelledby="vx-h">
+    <article class="card" aria-labelledby="vx-h" data-sym="^VIX" data-live="points">
       <div class="head"><h2 id="vx-h">VIX 波动率 {{ m.info('vix', 'VIX') }}</h2></div>
       {% if vx.ok %}
         <div style="display:flex;justify-content:space-between;align-items:end;gap:12px">

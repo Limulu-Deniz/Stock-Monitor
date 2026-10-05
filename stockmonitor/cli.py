@@ -75,7 +75,9 @@ def cmd_build(args: argparse.Namespace) -> int:
     paths = render.write_site(rep, args.out)
     log.info("已生成 %s（%.0f KB）", paths["index"], paths["index"].stat().st_size / 1024)
 
-    if args.write_history and not args.demo:
+    if args.write_history and not args.demo and rep["meta"]["phase"] == "open":
+        log.info("盘中快照不写入历史（日线未走完，收盘后的运行会写入当天快照）")
+    elif args.write_history and not args.demo:
         merged = hist_mod.merge(history, rep["_snapshot"])
         hist_mod.save(args.history, merged)
         log.info("历史快照已更新：%s（共 %d 天）", args.history, len(merged["days"]))
