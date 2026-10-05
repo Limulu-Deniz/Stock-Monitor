@@ -8,8 +8,9 @@ import sys
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 
-from . import __version__, history as hist_mod, learning, links, render
+from . import __version__, bundle as bundle_mod, history as hist_mod, learning, links, render
 from . import report as report_mod
 from .config import ConfigError, load_config
 from .marketcal import eastern_date
@@ -70,6 +71,9 @@ def cmd_build(args: argparse.Namespace) -> int:
             return 3
         history = hist_mod.load(args.history)
 
+    if args.bundle_out:
+        bundle_mod.save(bundle, args.bundle_out)
+        log.info("基线数据包已写出：%s（%.1f MB）", args.bundle_out, Path(args.bundle_out).stat().st_size / 1e6)
     rep = report_mod.build_report(cfg, bundle, catalog, history, now)
     _mark_dead_links(rep, links.load(args.link_status))
     paths = render.write_site(rep, args.out)
@@ -186,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--link-status", default="data/link_status.json")
     b.add_argument("--demo", action="store_true", help="用模拟数据生成（不联网，页面会标注演示）")
     b.add_argument("--write-history", action="store_true", help="把今天的快照写入历史文件（定时任务使用）")
+    b.add_argument("--bundle-out", help="把抓到的原始数据存成压缩数据包（部署实时页面时用作基线）")
     b.add_argument("--now", help="覆盖“当前时间”（ISO 格式，测试用）")
     b.set_defaults(func=cmd_build)
 

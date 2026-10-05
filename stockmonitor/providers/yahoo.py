@@ -91,3 +91,53 @@ def fetch_series(http: Http, symbol: str, range_: str = "5y") -> Series:
             if exc.status == 404:
                 raise FetchError(f"Yahoo 找不到代码 {symbol}（404）", 404) from exc
     raise FetchError(f"Yahoo 抓取 {symbol} 失败：{last}") from last
+
+
+def parse_today(payload: dict[str, Any]) -> Bar | None:
+    """从 1 分钟线的返回里拼出“今天这根日线”（只用常规交易时段；盘前或还没开盘时返回 None）。
+
+    开盘价取第一根分钟线的开盘价；最高/最低/成交量/最新价优先用 Yahoo 给的当日官方读数，缺失时用分钟线汇总。
+    """
+    chart = (payload or {}).get("chart") or {}
+    results = chart.get("result") or []
+    if not results:
+        raise FetchError("Yahoo 没有返回数据")
+    res = results[0]
+    meta = res.get("meta") or {}
+    regular = ((meta.get("currentTradingPeriod") or {}).get("regular")) or {}
+    start, end = regular.get("start"), regular.get("end")
+    stamps = res.get("timestamp") or []
+    q = ((res.get("indicators") or {}).get("quote") or [{}])[0]
+    cols = {k: q.get(k) or [] for k in ("open", "high", "low", "close", "volume")}
+    idx = [i for i, ts in enumerate(stamps)
+           if (start is None or ts >= start) and (end is None or ts < end) and i < len(cols["close"]) and _num(cols["close"][i]) is not None]
+    if not idx:
+        return None
+
+    def col(name: str) -> list[float]:
+        return [v for i in idx if i < len(cols[name]) and (v := _num(cols[name][i])) is not None]
+
+    closes, highs, lows, vols, opens = col("close"), col("high"), col("low"), col("volume"), col("open")
+    c = _num(meta.get("regularMarketPrice")) or closes[-1]
+    o = opens[0] if opens else closes[0]
+    h = _num(meta.get("regularMarketDayHigh")) or (max(highs) if highs else c)
+    lo = _num(meta.get("regularMarketDayLow")) or (min(lows) if lows else c)
+    v = _num(meta.get("regularMarketVolume")) or sum(vols)
+    if c <= 0 or o <= 0:
+        raise FetchError("分钟线价格不合法")
+    d = datetime.fromtimestamp(stamps[idx[-1]], tz=timezone.utc).astimezone(_tz(meta)).date()
+    return Bar(d, o, max(h, o, c), min(lo, o, c), c, v or 0.0)
+
+
+def fetch_today(http: Http, symbol: str) -> Bar | None:
+    """取今天的分钟线并拼成日线；失败抛 FetchError。"""
+    last: FetchError | None = None
+    for host in HOSTS:
+        url = f"https://{host}/v8/finance/chart/{quote(symbol, safe='')}"
+        try:
+            return parse_today(http.get_json(url, params={"range": "1d", "interval": "1m", "includePrePost": "false"}, timeout=8, retries=0))
+        except FetchError as exc:
+            last = exc
+            if exc.status == 404:
+                break
+    raise FetchError(f"Yahoo 分钟线 {symbol} 失败：{last}")

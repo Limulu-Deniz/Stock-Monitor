@@ -178,7 +178,7 @@ def build_report(
         "meta": {
             "title": cfg.title, "version": __version__, "demo": bundle.demo,
             "generated_at": now.astimezone(timezone.utc).isoformat(), "asof": bench.last_date.isoformat(),
-            "phase": phase, "phase_zh": phase_zh, "phase_note": PHASE_NOTE[phase],
+            "phase": phase, "phase_zh": phase_zh, "phase_note": PHASE_NOTE[phase], "live": False,
             "styles": list(cfg.styles), "price_colors": cfg.price_colors, "benchmark": cfg.benchmark,
             "quality": list(bundle.quality), "stale_symbols": stale,
             "universe_size": len(cfg.universe()), "watchlist_size": len(cfg.watchlist),

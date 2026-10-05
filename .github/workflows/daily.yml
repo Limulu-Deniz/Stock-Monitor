@@ -80,7 +80,7 @@ jobs:
           # 可选：FRED 官方 API 的免费 key（仓库 Settings → Secrets → Actions，名字叫 FRED_API_KEY）。
           # 不设也能跑，只是高收益债利差取不到（FRED 网站在 GitHub 的服务器上经常连不上）
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python -m stockmonitor $VERBOSE build --write-history --out site $DEMO
+        run: python -m stockmonitor $VERBOSE build --write-history --out site --bundle-out "$RUNNER_TEMP/bundle.json.gz" $DEMO
 
       - name: 日报摘要（同样的内容也在本次运行的摘要页里）
         run: cat site/digest.md
@@ -123,12 +123,37 @@ jobs:
           # 在仓库之外的临时目录里部署：这样 Vercel CLI 读不到 git 信息（提交作者不是你的账号会被它拦下并一直等待）
           dir="$RUNNER_TEMP/vercel-site"
           rm -rf "$dir" && mkdir -p "$dir" && cp -r site/. "$dir"/ && cp deploy/vercel.json "$dir"/vercel.json
-          mkdir -p "$dir/api" && cp deploy/api/quote.js "$dir/api/quote.js"     # 只复制函数本身，不要把测试文件当成函数部署
+          # 实时函数：行情代理（Node）+ 整页实时分析（Python）+ 自检；只复制函数本身，不要把测试文件当成函数部署
+          mkdir -p "$dir/api" "$dir/_live" "$dir/data"
+          cp deploy/api/quote.js deploy/api/page.py deploy/api/health.py "$dir/api/"
+          rsync -a --exclude '__pycache__' stockmonitor content "$dir/"
+          cp config.toml requirements.txt "$dir/"
+          cp data/history.json "$dir/data/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/bundle.json.gz" "$dir/_live/bundle.json.gz"
+          cp site/index.html "$dir/_live/snapshot.html"             # 实时页失败时退回的静态快照
+          echo "3.12" > "$dir/.python-version"
           cd "$dir"
           url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "已部署到 Vercel：$url"
           echo "### 已部署到 Vercel" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
+          echo "VERCEL_URL=$url" >> "$GITHUB_ENV"
+
+      # 部署后的冒烟测试：访问实时函数，把状态、耗时和响应头打到日志里（只告警，不让运行变红）。
+      # 如果部署地址开了 Vercel 登录保护（返回 401），可以在仓库变量里设置 SITE_URL 为公开的生产域名
+      - name: 实时页冒烟测试
+        if: env.VERCEL_URL != ''
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          base="${SITE_URL:-$VERCEL_URL}"
+          echo "测试地址：$base"
+          for path in "/api/health" "/api/quote?s=SPY,%5EVIX" "/live"; do
+            code=$(curl -sS -m 90 -o "$RUNNER_TEMP/out.txt" -w "%{http_code} %{time_total}s x-live=%header{x-live} %{size_download}B" "$base$path" || echo "curl-failed")
+            echo "== $path -> $code"
+            head -c 400 "$RUNNER_TEMP/out.txt" | tr '\n' ' '; echo
+          done
+          grep -q 'data-live="1"' "$RUNNER_TEMP/out.txt" && echo "✓ /live 返回了实时版页面" || echo "::warning::/live 没有返回实时版页面（可能在用静态快照兜底，或被登录保护拦住），详见上面的日志"
 
   deploy:
     needs: build

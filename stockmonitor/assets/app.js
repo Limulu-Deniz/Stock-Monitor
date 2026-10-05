@@ -683,6 +683,21 @@
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden && Date.now() - live.lastOk > 20000 && !live.running && live.fails < 3) { clearTimeout(live.timer); liveTick(); } });
   }
 
+  /* ---------- 实时版：整页每分钟自动刷新（评分、指标、新闻、情绪都由服务端用最新数据重新计算） ---------- */
+  var AUTO_KEY = 'sm.autoreload';
+  if (doc.documentElement.dataset.live === '1') {
+    var pill = $('#live-status');
+    if (pill) pill.addEventListener('click', function () {
+      store.set(AUTO_KEY, store.get(AUTO_KEY, '1') === '1' ? '0' : '1');
+      pill.title = store.get(AUTO_KEY, '1') === '1' ? '整页每分钟自动刷新（点击暂停）' : '自动刷新已暂停（点击恢复）';
+      if (store.get(AUTO_KEY, '1') === '1') liveTick();
+    });
+    setInterval(function () {
+      var busy = $$('dialog[open]').length > 0 || (doc.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(doc.activeElement.tagName));
+      if (store.get(AUTO_KEY, '1') === '1' && !doc.hidden && !busy) location.reload();
+    }, 60000);
+  }
+
   /* ---------- 启动 ---------- */
   goHash(location.hash.slice(1), false);
   window.addEventListener('resize', function () { clearTimeout(window.__rt); window.__rt = setTimeout(redrawAllCharts, 120); });

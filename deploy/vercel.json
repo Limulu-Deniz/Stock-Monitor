@@ -4,11 +4,38 @@
     {
       "source": "/((?!api/).*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
-  ]
+  ],
+  "rewrites": [
+    {
+      "source": "/live",
+      "destination": "/api/page"
+    }
+  ],
+  "functions": {
+    "api/page.py": {
+      "maxDuration": 60,
+      "includeFiles": "{stockmonitor,content,data,_live}/**,config.toml"
+    },
+    "api/health.py": {
+      "includeFiles": "{stockmonitor,_live}/**"
+    }
+  }
 }
