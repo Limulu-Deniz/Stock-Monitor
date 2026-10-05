@@ -146,7 +146,7 @@ jobs:
         run: |
           for path in "/api/health" "/api/quote?s=SPY,%5EVIX" "/live"; do
             start=$(date +%s.%N)
-            npx --yes vercel@latest curl "$path" --deployment "$VERCEL_URL" --token "$VERCEL_TOKEN" -- -sS -i -m 90 > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
+            npx --yes vercel@latest curl "$path" --deployment "$VERCEL_URL" -- -sS -i -m 90 > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
             echo "== $path  耗时 $(echo "$(date +%s.%N) - $start" | bc | cut -c1-5)s  大小 $(wc -c < "$RUNNER_TEMP/out.txt")B"
             grep -iE '^(HTTP/|x-live|cache-control|x-vercel-cache)' "$RUNNER_TEMP/out.txt" | tr -d '\r' | head -6
             sed -n '/^\r\?$/,$p' "$RUNNER_TEMP/out.txt" | head -c 500 | tr '\n' ' '; echo
