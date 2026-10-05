@@ -25,6 +25,10 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/page"
+    },
+    {
       "source": "/live",
       "destination": "/api/page"
     }

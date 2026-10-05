@@ -132,6 +132,7 @@ jobs:
           cp "$RUNNER_TEMP/bundle.json.gz" "$dir/_live/bundle.json.gz"
           cp site/index.html "$dir/_live/snapshot.html"             # 实时页失败时退回的静态快照
           echo "3.12" > "$dir/.python-version"
+          rm -f "$dir/index.html"   # 首页交给实时函数（/ 与 /live 都重写到它）；静态快照只作函数失败时的兜底
           cd "$dir"
           url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" 2> "$RUNNER_TEMP/vercel.err" | tail -n 1)
           cat "$RUNNER_TEMP/vercel.err"
@@ -149,7 +150,7 @@ jobs:
         run: |
           base="${VERCEL_ALIAS:-$VERCEL_URL}"
           echo "测试地址：$base"
-          for path in "/api/health" "/api/quote?s=SPY,%5EVIX" "/live"; do
+          for path in "/api/health" "/api/quote?s=SPY,%5EVIX" "/live" "/"; do
             start=$(date +%s.%N)
             curl -sS -i -m 90 "$base$path" > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
             if grep -q '^HTTP/[0-9.]* 30[12]' "$RUNNER_TEMP/out.txt"; then
@@ -161,7 +162,7 @@ jobs:
             sed -n '/^\r\?$/,$p' "$RUNNER_TEMP/out.txt" | head -c 500 | tr '\n' ' '; echo
             head -c 300 "$RUNNER_TEMP/err.txt"
           done
-          grep -q 'data-live="1"' "$RUNNER_TEMP/out.txt" && echo "✓ /live 返回了实时版页面" || echo "::warning::/live 没有返回实时版页面（被登录保护拦住、在用静态快照兜底，或函数出错），详见上面的日志"
+          grep -q 'data-live="1"' "$RUNNER_TEMP/out.txt" && echo "✓ 首页（/）返回了实时版页面" || echo "::warning::首页（/）没有返回实时版页面（被登录保护拦住、在用静态快照兜底，或函数出错），详见上面的日志"
 
   deploy:
     needs: build
