@@ -133,26 +133,35 @@ jobs:
           cp site/index.html "$dir/_live/snapshot.html"             # 实时页失败时退回的静态快照
           echo "3.12" > "$dir/.python-version"
           cd "$dir"
-          url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          url=$(timeout 600 npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" 2> "$RUNNER_TEMP/vercel.err" | tail -n 1)
+          cat "$RUNNER_TEMP/vercel.err"
+          alias=$(grep -i "aliased" "$RUNNER_TEMP/vercel.err" | grep -o 'https://[^ ]*' | head -n 1 || true)
+          echo "VERCEL_ALIAS=$alias" >> "$GITHUB_ENV"
           echo "已部署到 Vercel：$url"
           echo "### 已部署到 Vercel" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
           echo "VERCEL_URL=$url" >> "$GITHUB_ENV"
 
-      # 部署后的冒烟测试：用 `vercel curl`（带令牌，能通过 Vercel 的登录保护）访问实时函数，
-      # 把状态行、X-Live 响应头、耗时和响应开头打到日志里（只告警，不让运行变红）
+      # 部署后的冒烟测试：先访问生产域名（项目的 .vercel.app 地址）；如果被 Vercel 登录保护拦住（302），
+      # 就退一步试 `vercel curl`。状态行、X-Live 响应头、耗时和响应开头都打到日志里（只告警，不让运行变红）
       - name: 实时页冒烟测试
         if: env.VERCEL_URL != ''
         run: |
+          base="${VERCEL_ALIAS:-$VERCEL_URL}"
+          echo "测试地址：$base"
           for path in "/api/health" "/api/quote?s=SPY,%5EVIX" "/live"; do
             start=$(date +%s.%N)
-            npx --yes vercel@latest curl "$path" --deployment "$VERCEL_URL" -- -sS -i -m 90 > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
+            curl -sS -i -m 90 "$base$path" > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
+            if grep -q '^HTTP/[0-9.]* 30[12]' "$RUNNER_TEMP/out.txt"; then
+              echo "（被登录保护拦住，改用 vercel curl）"
+              npx --yes vercel@latest curl "$path" --deployment "$VERCEL_URL" -- -sS -i -m 90 > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || true
+            fi
             echo "== $path  耗时 $(echo "$(date +%s.%N) - $start" | bc | cut -c1-5)s  大小 $(wc -c < "$RUNNER_TEMP/out.txt")B"
             grep -iE '^(HTTP/|x-live|cache-control|x-vercel-cache)' "$RUNNER_TEMP/out.txt" | tr -d '\r' | head -6
             sed -n '/^\r\?$/,$p' "$RUNNER_TEMP/out.txt" | head -c 500 | tr '\n' ' '; echo
             head -c 300 "$RUNNER_TEMP/err.txt"
           done
-          grep -q 'data-live="1"' "$RUNNER_TEMP/out.txt" && echo "✓ /live 返回了实时版页面" || echo "::warning::/live 没有返回实时版页面（可能在用静态快照兜底，或函数出错），详见上面的日志"
+          grep -q 'data-live="1"' "$RUNNER_TEMP/out.txt" && echo "✓ /live 返回了实时版页面" || echo "::warning::/live 没有返回实时版页面（被登录保护拦住、在用静态快照兜底，或函数出错），详见上面的日志"
 
   deploy:
     needs: build
