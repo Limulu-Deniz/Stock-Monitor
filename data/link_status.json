@@ -1,5 +1,5 @@
 {
- "checked": "2026-10-25T08:26:29.119107+00:00",
+ "checked": "2026-11-01T10:31:37.563070+00:00",
  "results": {
   "https://cdn.cboe.com/api/global/us_indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf": {
    "ids": [
@@ -62,17 +62,17 @@
    "ids": [
     "concept:bollinger"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Candlestick_chart": {
    "ids": [
     "concept:candles"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/MACD": {
    "ids": [
@@ -104,9 +104,9 @@
    "ids": [
     "concept:pivot"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Relative_strength_index": {
    "ids": [
@@ -120,25 +120,25 @@
    "ids": [
     "concept:stochastic"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Support_and_resistance": {
    "ids": [
     "concept:support-resistance"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/VIX": {
    "ids": [
     "concept:vix"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://fred.stlouisfed.org/": {
    "ids": [
