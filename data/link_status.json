@@ -1,5 +1,5 @@
 {
- "checked": "2026-11-22T11:25:27.671818+00:00",
+ "checked": "2026-11-29T11:58:47.971317+00:00",
  "results": {
   "https://cdn.cboe.com/api/global/us_indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf": {
    "ids": [
@@ -46,9 +46,9 @@
    "ids": [
     "concept:adx"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Average_true_range": {
    "ids": [
@@ -62,17 +62,17 @@
    "ids": [
     "concept:bollinger"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Candlestick_chart": {
    "ids": [
     "concept:candles"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/MACD": {
    "ids": [
@@ -96,41 +96,41 @@
    "ids": [
     "concept:obv"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Pivot_point_(technical_analysis)": {
    "ids": [
     "concept:pivot"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Relative_strength_index": {
    "ids": [
     "concept:rsi"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Stochastic_oscillator": {
    "ids": [
     "concept:stochastic"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Support_and_resistance": {
    "ids": [
     "concept:support-resistance"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/VIX": {
    "ids": [
