@@ -1,5 +1,5 @@
 {
- "checked": "2026-11-29T11:58:47.971317+00:00",
+ "checked": "2026-12-06T11:56:24.170828+00:00",
  "results": {
   "https://cdn.cboe.com/api/global/us_indices/governance/Cboe_Volatility_Index_Mathematics_Methodology.pdf": {
    "ids": [
@@ -46,17 +46,17 @@
    "ids": [
     "concept:adx"
    ],
-   "note": "HTTP 429（已重试 1 次）",
-   "state": "error",
-   "status": null
+   "note": "",
+   "state": "ok",
+   "status": 200
   },
   "https://en.wikipedia.org/wiki/Average_true_range": {
    "ids": [
     "concept:atr"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/Bollinger_Bands": {
    "ids": [
@@ -88,9 +88,9 @@
     "concept:ema",
     "concept:golden-cross"
    ],
-   "note": "",
-   "state": "ok",
-   "status": 200
+   "note": "HTTP 429（已重试 1 次）",
+   "state": "error",
+   "status": null
   },
   "https://en.wikipedia.org/wiki/On-balance_volume": {
    "ids": [
@@ -112,9 +112,9 @@
    "ids": [
     "concept:rsi"
    ],
-   "note": "HTTP 429（已重试 1 次）",
-   "state": "error",
-   "status": null
+   "note": "",
+   "state": "ok",
+   "status": 200
   },
   "https://en.wikipedia.org/wiki/Stochastic_oscillator": {
    "ids": [
